@@ -23,6 +23,10 @@ const state = {
 
 // Global image adjustments applied to the source before any filter runs.
 const ADJUSTMENTS = [
+  { id: 'brightness', label: 'Brightness',  min: -100, max: 100, step: 5,    def: 0 },
+  { id: 'contrast',   label: 'Contrast',    min: -100, max: 100, step: 5,    def: 0 },
+  { id: 'saturation', label: 'Saturation %',min: 0,    max: 200, step: 5,    def: 100 },
+  { id: 'hue',        label: 'Hue Rotate°', min: 0,    max: 360, step: 5,    def: 0 },
   { id: 'blur',  label: 'Blur',        min: 0,   max: 12,  step: 0.5,  def: 0 },
   { id: 'grain', label: 'Grain',       min: 0,   max: 100, step: 5,    def: 0 },
   { id: 'gamma', label: 'Gamma',       min: 0.2, max: 3,   step: 0.05, def: 1 },
@@ -131,7 +135,7 @@ const FILTERS = [
   {
     id: 'mosaic', name: 'Mosaic', sub: 'Pixelate',
     params: [
-      { id: 'size', label: 'Cell Size', min: 2, max: 60, step: 1, def: 12 },
+      { id: 'size', label: 'Cell Size', min: 2, max: 60, step: 1, def: 10 },
     ],
   },
   {
@@ -154,14 +158,19 @@ const FILTERS = [
   {
     id: 'ascii', name: 'ASCII', sub: 'Character Art',
     params: [
-      { id: 'cellSize', label: 'Cell Size',   min: 4,  max: 20, step: 1, def: 9 },
-      { id: 'contrast', label: 'Contrast',    min: 50, max: 200,step: 5, def: 110 },
+      { id: 'charset', label: 'Character Set', min: 0, max: 8, step: 1, def: 1,
+        options: ['Standard', 'Detailed', 'Blocks', 'Binary', 'Minimal', 'Alphabetic', 'Numeric', 'Math', 'Symbols'] },
+      { id: 'cellSize', label: 'Cell Size',   min: 4,  max: 20, step: 1, def: 8 },
+      { id: 'contrast', label: 'Contrast',    min: 50, max: 200,step: 5, def: 120 },
       { id: 'color', label: 'Color mode', min: 0, max: 1, step: 1, def: 1, options: ['Monochrome', 'Source color'] },
+      { id: 'bg', label: 'Background', min: 0, max: 1, step: 1, def: 0, options: ['Black', 'White'] },
     ],
   },
   {
-    id: 'dithering', name: 'Dithering', sub: 'Floyd–Steinberg',
+    id: 'dithering', name: 'Dithering', sub: 'Diffusion · Ordered',
     params: [
+      { id: 'algorithm', label: 'Algorithm', min: 0, max: 4, step: 1, def: 0,
+        options: ['Floyd–Steinberg', 'Atkinson', 'Bayer 2×2', 'Bayer 4×4', 'Bayer 8×8'] },
       { id: 'levels',    label: 'Color Levels', min: 2,  max: 8,   step: 1, def: 2 },
       { id: 'strength',  label: 'Strength %',   min: 10, max: 100, step: 5, def: 100 },
       { id: 'grayscale', label: 'Palette', min: 0, max: 1, step: 1, def: 1, options: ['Color', 'Grayscale'] },
@@ -172,23 +181,32 @@ const FILTERS = [
     params: [
       { id: 'columns',  label: 'Column Width', min: 6,  max: 24, step: 2, def: 12 },
       { id: 'density',  label: 'Density %',    min: 10, max: 100,step: 5, def: 70 },
-      { id: 'fade',     label: 'Fade Depth',   min: 1,  max: 10, step: 1, def: 5 },
+      { id: 'fade',     label: 'Trail Fade',   min: 1,  max: 10, step: 1, def: 5 },
+      { id: 'direction',label: 'Direction', min: 0, max: 1, step: 1, def: 0, options: ['Down', 'Up'] },
+      { id: 'glow',     label: 'Glow %',       min: 0,  max: 100,step: 5, def: 25 },
+      { id: 'tint',     label: 'Rain color', min: 0, max: 4, step: 1, def: 0,
+        options: ['Green', 'Cyan', 'Amber', 'White', 'Magenta'] },
     ],
   },
   {
     id: 'contour', name: 'Contour', sub: 'Iso Lines',
     params: [
+      { id: 'fill', label: 'Render', min: 0, max: 1, step: 1, def: 0, options: ['Lines', 'Filled bands'] },
       { id: 'levels',    label: 'Level Count', min: 3,  max: 24, step: 1, def: 10 },
       { id: 'thickness', label: 'Line Width',  min: 1,  max: 4,  step: 1, def: 1 },
-      { id: 'color', label: 'Line color', min: 0, max: 1, step: 1, def: 0, options: ['White', 'Source color'] },
+      { id: 'color', label: 'Line color', min: 0, max: 1, step: 1, def: 0, options: ['Ink', 'Source color'] },
+      { id: 'invert', label: 'Paper', min: 0, max: 1, step: 1, def: 0, options: ['White', 'Black'] },
     ],
   },
   {
     id: 'pixel-sort', name: 'Pixel Sort', sub: 'Glitch',
     params: [
-      { id: 'threshold', label: 'Luma Threshold', min: 10, max: 240, step: 5,  def: 80 },
-      { id: 'upper',     label: 'Upper Bound',    min: 50, max: 255, step: 5,  def: 200 },
+      { id: 'threshold', label: 'Luma Threshold', min: 10, max: 240, step: 5,  def: 60 },
+      { id: 'upper',     label: 'Upper Bound',    min: 50, max: 255, step: 5,  def: 220 },
       { id: 'direction', label: 'Direction', min: 0, max: 1, step: 1, def: 0, options: ['Horizontal', 'Vertical'] },
+      { id: 'mode', label: 'Sort by', min: 0, max: 2, step: 1, def: 0, options: ['Brightness', 'Hue', 'Saturation'] },
+      { id: 'order', label: 'Order', min: 0, max: 1, step: 1, def: 0, options: ['Ascending', 'Descending'] },
+      { id: 'randomness', label: 'Randomness %', min: 0, max: 90, step: 5, def: 0 },
     ],
   },
   {
@@ -197,11 +215,13 @@ const FILTERS = [
       { id: 'levels',  label: 'Levels',     min: 2,  max: 8,   step: 1, def: 2 },
       { id: 'smooth',  label: 'Pre-Blur',   min: 0,  max: 6,   step: 1, def: 0 },
       { id: 'channel', label: 'Channel mode', min: 0, max: 1, step: 1, def: 0, options: ['Luminance', 'RGB'] },
+      { id: 'dither', label: 'Dither', min: 0, max: 1, step: 1, def: 0, options: ['Off', 'Bayer 4×4'] },
     ],
   },
   {
-    id: 'edge-detect', name: 'Edge Detect', sub: 'Sobel',
+    id: 'edge-detect', name: 'Edge Detect', sub: 'Gradient Outlines',
     params: [
+      { id: 'algorithm', label: 'Algorithm', min: 0, max: 2, step: 1, def: 0, options: ['Sobel', 'Prewitt', 'Laplacian'] },
       { id: 'strength', label: 'Strength',   min: 1,  max: 6,  step: 1, def: 3 },
       { id: 'invert', label: 'Background', min: 0, max: 1, step: 1, def: 1, options: ['White', 'Black'] },
       { id: 'color', label: 'Edge color', min: 0, max: 1, step: 1, def: 0, options: ['Black and white', 'Source color'] },
@@ -213,11 +233,14 @@ const FILTERS = [
       { id: 'spacing',    label: 'Line Spacing', min: 3,  max: 20, step: 1, def: 7 },
       { id: 'lineWidth',  label: 'Line Width',   min: 1,  max: 3,  step: 1, def: 1 },
       { id: 'passes',     label: 'Directions',   min: 1,  max: 4,  step: 1, def: 3 },
+      { id: 'angle',      label: 'Angle Offset°',min: 0,  max: 90, step: 5, def: 0 },
+      { id: 'randomness', label: 'Randomness %', min: 0,  max: 100,step: 5, def: 15 },
     ],
   },
   {
     id: 'wave-lines', name: 'Wave Lines', sub: 'Ripple Warp',
     params: [
+      { id: 'mode', label: 'Render', min: 0, max: 1, step: 1, def: 0, options: ['Warp', 'Line screen'] },
       { id: 'amplitude', label: 'Amplitude',  min: 2,  max: 40,  step: 1, def: 12 },
       { id: 'frequency', label: 'Frequency',  min: 1,  max: 16,  step: 1, def: 5 },
       { id: 'vertical',  label: 'Vertical %', min: 0,  max: 100, step: 5, def: 40 },
@@ -226,25 +249,31 @@ const FILTERS = [
   {
     id: 'noise-field', name: 'Noise Field', sub: 'Texture Overlay',
     params: [
+      { id: 'mode',     label: 'Mode', min: 0, max: 1, step: 1, def: 0, options: ['Overlay', 'Displace'] },
       { id: 'scale',    label: 'Noise Scale',  min: 5,  max: 120, step: 5,  def: 40 },
       { id: 'strength', label: 'Strength %',   min: 10, max: 100, step: 5,  def: 60 },
+      { id: 'octaves',  label: 'Octaves',      min: 1,  max: 6,   step: 1,  def: 4 },
       { id: 'colorize', label: 'Noise color', min: 0, max: 1, step: 1, def: 0, options: ['Monochrome', 'Color'] },
     ],
   },
   {
     id: 'voronoi', name: 'Voronoi', sub: 'Cell Diagram',
     params: [
-      { id: 'points',   label: 'Cell Count',    min: 10, max: 300, step: 10, def: 80 },
+      { id: 'points',   label: 'Cell Count',    min: 10, max: 400, step: 10, def: 150 },
+      { id: 'colorMode', label: 'Cell color', min: 0, max: 1, step: 1, def: 1, options: ['Seed pixel', 'Cell average'] },
       { id: 'edges', label: 'Cell edges', min: 0, max: 1, step: 1, def: 1, options: ['Hidden', 'Visible'] },
       { id: 'edgeW',    label: 'Edge Width',    min: 1,  max: 4,   step: 1,  def: 1 },
+      { id: 'edgeColor', label: 'Edge color', min: 0, max: 1, step: 1, def: 0, options: ['Black', 'White'] },
     ],
   },
   {
     id: 'vhs', name: 'VHS', sub: 'Tape Glitch',
     params: [
-      { id: 'chroma',    label: 'Chroma Shift', min: 1,  max: 30,  step: 1, def: 8 },
+      { id: 'chroma',    label: 'Chroma Shift', min: 1,  max: 30,  step: 1, def: 6 },
+      { id: 'bleed',     label: 'Color Bleed %',min: 0,  max: 100, step: 5, def: 35 },
       { id: 'scanlines', label: 'Scan Lines',   min: 0,  max: 8,   step: 1, def: 3 },
-      { id: 'noise',     label: 'Noise %',      min: 0,  max: 60,  step: 5, def: 18 },
+      { id: 'noise',     label: 'Noise %',      min: 0,  max: 60,  step: 5, def: 12 },
+      { id: 'tracking',  label: 'Tracking %',   min: 0,  max: 100, step: 5, def: 35 },
     ],
   },
   {
@@ -286,18 +315,18 @@ const FILTER_DESCRIPTIONS = {
   'mosaic':          'Averages colour within each block for a classic pixel-art or stained-glass effect.',
   'row-stretch':     'Samples one horizontal row and stretches it to fill the frame — minimalist glitch abstraction.',
   'path-blur':       'Directional motion blur along any angle, blended at a selectable dissolve rate.',
-  'ascii':           'Maps luminance to character density in a monospace grid. Toggle colour to tint each character.',
-  'dithering':       'Floyd–Steinberg error diffusion quantises to a small palette while preserving tonal range.',
-  'matrix-rain':     'Falling katakana and digit columns over a darkened source. Density driven by brightness.',
-  'contour':         'Traces iso-luminance level-set lines like a topographic map. Control the number of levels.',
-  'pixel-sort':      'Finds luminance-banded runs and sorts them by brightness — signature glitch streaks.',
-  'threshold':       'Posterises to a fixed number of tonal steps, per-channel for screen-printed poster effects.',
-  'edge-detect':     'Sobel gradient magnitude isolates outlines. Invert for white lines; colourize from source.',
-  'crosshatch':      'Up to four hatch directions accumulate like hand engraving — dark areas fill densely.',
-  'wave-lines':      'Sinusoidal displacement warp — pixels ripple along a wave whose strength follows local luminance.',
-  'noise-field':     'Fractal value noise adds organic texture — monochrome bump or colourised channel warp.',
-  'voronoi':         'Seeds random cells and fills each with the colour of its nearest point — a stained-glass mosaic.',
-  'vhs':             'Simulates VHS tape dropout: colour bleed, scanlines, noise, and chroma shift.',
+  'ascii':           'Maps luminance to glyph density in a monospace grid — nine character sets from standard and detailed ramps to blocks, binary and symbols, on a black or white ground.',
+  'dithering':       'Quantises to a small palette via Floyd–Steinberg or Atkinson error diffusion (serpentine scan), or ordered Bayer matrices (2×2, 4×4, 8×8) for the classic retro grid.',
+  'matrix-rain':     'Falling katakana and digit columns over a darkened source — pick the rain colour, direction and glow. Density driven by brightness.',
+  'contour':         'Traces iso-luminance level-set lines like a topographic map, or fills the bands for a posterised relief. White or black paper.',
+  'pixel-sort':      'Finds luminance-banded runs and sorts them by brightness, hue or saturation — ascending or descending, with randomness to break up the streaks.',
+  'threshold':       'Posterises to a fixed number of tonal steps, per-channel or luminance, with an optional ordered dither to texture the banding.',
+  'edge-detect':     'Sobel, Prewitt or Laplacian gradients isolate outlines. Invert for white lines; colourize from source.',
+  'crosshatch':      'Up to four hatch directions accumulate like hand engraving — rotate the whole set and add jitter for a hand-drawn feel.',
+  'wave-lines':      'Sinusoidal displacement warp, or a line-screen mode that redraws the image as waves displaced by brightness.',
+  'noise-field':     'Fractal value noise overlays organic texture, or displaces pixels into a smeared flow field. Octaves control the detail.',
+  'voronoi':         'Seeds random cells and fills each from its average or seed colour — a stained-glass mosaic with black or white leading.',
+  'vhs':             'Simulates VHS tape dropout: chroma shift, colour bleed, scanlines, noise, and tracking-error bands.',
   'sticker':         'BFS flood-fills from corners to remove the background, adds a border, and places on a texture.',
   'pixel-stretch':   'Triggers on mid-luminance pixels and streaks their colour across the frame — glitch warp.',
   'fractal-haze':    'Layers a soft directional bloom and drifting fractal noise over the image for a dreamy, hazy glow.',
@@ -584,7 +613,7 @@ function renderOne(id) {
 }
 
 function thumbSize(sw, sh) {
-  const MAX = 320;
+  const MAX = 400;
   const r = Math.min(MAX / sw, MAX / sh, 1);
   return { w: Math.round(sw * r), h: Math.round(sh * r) };
 }
@@ -596,30 +625,42 @@ function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
 function lum(r, g, b)     { return 0.299 * r + 0.587 * g + 0.114 * b; }
 function lerp(a, b, t)    { return a + (b - a) * t; }
 
+// Separable box blur with an O(1)-per-pixel sliding window (edges clamp,
+// matching the previous naive version) — large radii cost the same as small.
 function blurData(data, w, h, radius) {
-  const src = new Uint8ClampedArray(data);
-  const tmp = new Uint8ClampedArray(data.length);
   const r = Math.max(1, Math.round(radius));
-  for (let y = 0; y < h; y++) {
+  const tmp = new Float32Array(data.length);
+  const n = 2 * r + 1;
+  for (let y = 0; y < h; y++) {                       // horizontal pass
+    const row = y * w * 4;
+    let R = 0, G = 0, B = 0, A = 0;
+    for (let k = -r; k <= r; k++) {
+      const i = row + clamp(k, 0, w - 1) * 4;
+      R += data[i]; G += data[i + 1]; B += data[i + 2]; A += data[i + 3];
+    }
     for (let x = 0; x < w; x++) {
-      let R=0,G=0,B=0,A=0,n=0;
-      for (let k=-r;k<=r;k++) {
-        const xi = clamp(x+k,0,w-1);
-        const i=(y*w+xi)*4;
-        R+=src[i];G+=src[i+1];B+=src[i+2];A+=src[i+3];n++;
-      }
-      const i=(y*w+x)*4; tmp[i]=R/n;tmp[i+1]=G/n;tmp[i+2]=B/n;tmp[i+3]=A/n;
+      const i = row + x * 4;
+      tmp[i] = R / n; tmp[i + 1] = G / n; tmp[i + 2] = B / n; tmp[i + 3] = A / n;
+      const ai = row + clamp(x + r + 1, 0, w - 1) * 4;
+      const si = row + clamp(x - r, 0, w - 1) * 4;
+      R += data[ai] - data[si]; G += data[ai + 1] - data[si + 1];
+      B += data[ai + 2] - data[si + 2]; A += data[ai + 3] - data[si + 3];
     }
   }
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      let R=0,G=0,B=0,A=0,n=0;
-      for (let k=-r;k<=r;k++) {
-        const yi=clamp(y+k,0,h-1);
-        const i=(yi*w+x)*4;
-        R+=tmp[i];G+=tmp[i+1];B+=tmp[i+2];A+=tmp[i+3];n++;
-      }
-      const i=(y*w+x)*4; data[i]=R/n;data[i+1]=G/n;data[i+2]=B/n;data[i+3]=A/n;
+  for (let x = 0; x < w; x++) {                       // vertical pass
+    const col = x * 4;
+    let R = 0, G = 0, B = 0, A = 0;
+    for (let k = -r; k <= r; k++) {
+      const i = clamp(k, 0, h - 1) * w * 4 + col;
+      R += tmp[i]; G += tmp[i + 1]; B += tmp[i + 2]; A += tmp[i + 3];
+    }
+    for (let y = 0; y < h; y++) {
+      const i = y * w * 4 + col;
+      data[i] = R / n; data[i + 1] = G / n; data[i + 2] = B / n; data[i + 3] = A / n;
+      const ai = clamp(y + r + 1, 0, h - 1) * w * 4 + col;
+      const si = clamp(y - r, 0, h - 1) * w * 4 + col;
+      R += tmp[ai] - tmp[si]; G += tmp[ai + 1] - tmp[si + 1];
+      B += tmp[ai + 2] - tmp[si + 2]; A += tmp[ai + 3] - tmp[si + 3];
     }
   }
 }
@@ -665,6 +706,41 @@ function mulberry32(a){
   };
 }
 
+// ASCII character ramps, ordered light → dark ink density.
+const ASCII_SETS = [
+  ' .:-=+*#%@',                                                             // Standard
+  ' .\'`^",:;Il!i><~+_-?][}{1)(|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$', // Detailed
+  ' ░▒▓█',                                                                  // Blocks
+  ' 01',                                                                    // Binary
+  ' .-+#',                                                                  // Minimal
+  ' ijltvxzunceoahkbdpqwmMW',                                               // Alphabetic
+  ' 1732546980',                                                            // Numeric
+  ' -~+=<>*/%#',                                                            // Math
+  ' .,:;!?*&#%@$',                                                          // Symbols
+];
+
+// Ordered-dither threshold matrices (Bayer), row-major.
+const BAYER_2 = [0, 2, 3, 1];
+const BAYER_4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const BAYER_8 = [
+   0, 32,  8, 40,  2, 34, 10, 42,
+  48, 16, 56, 24, 50, 18, 58, 26,
+  12, 44,  4, 36, 14, 46,  6, 38,
+  60, 28, 52, 20, 62, 30, 54, 22,
+   3, 35, 11, 43,  1, 33,  9, 41,
+  51, 19, 59, 27, 49, 17, 57, 25,
+  15, 47,  7, 39, 13, 45,  5, 37,
+  63, 31, 55, 23, 61, 29, 53, 21,
+];
+
+// Error-diffusion kernels: [dx, dy, weight] with a common divisor.
+// Atkinson deliberately diffuses only 6/8 of the error — that bright,
+// high-contrast look is its signature.
+const DIFFUSION_KERNELS = [
+  { div: 16, taps: [[1, 0, 7], [-1, 1, 3], [0, 1, 5], [1, 1, 1]] },                    // Floyd–Steinberg
+  { div: 8,  taps: [[1, 0, 1], [2, 0, 1], [-1, 1, 1], [0, 1, 1], [1, 1, 1], [0, 2, 1]] }, // Atkinson
+];
+
 // ══════════════════════════════════════════════════════════════
 // TRANSPARENCY + SOURCE PIPELINE
 // ══════════════════════════════════════════════════════════════
@@ -683,18 +759,52 @@ function maskAlpha(result, src) {
 }
 
 // Global pre-filter tone adjustments, applied to the source ImageData in
-// place before any filter runs: black/white point + gamma (levels), then
-// blur, then grain. Alpha is preserved so cut-outs stay crisp.
+// place before any filter runs: black/white point + gamma + brightness +
+// contrast (one LUT), then hue/saturation, then blur, then grain.
+// Alpha is preserved so cut-outs stay crisp.
 function applyAdjustments(img, w, h) {
   const a = state.adjust; if (!a) return img;
   const d = img.data;
   const bp = a.black || 0, wp = a.white != null ? a.white : 255, g = a.gamma || 1;
+  const br = a.brightness || 0, co = a.contrast || 0;
 
-  if (bp > 0 || wp < 255 || g !== 1) {
+  if (bp > 0 || wp < 255 || g !== 1 || br !== 0 || co !== 0) {
     const span = Math.max(1, wp - bp), invG = 1 / Math.max(0.01, g);
+    const c255 = co * 2.55;
+    const cf = (259 * (c255 + 255)) / (255 * (259 - c255));
+    const bOff = br * 1.28;
     const lut = new Uint8ClampedArray(256);
-    for (let i = 0; i < 256; i++) lut[i] = Math.pow(clamp((i - bp) / span, 0, 1), invG) * 255;
+    for (let i = 0; i < 256; i++) {
+      let v = Math.pow(clamp((i - bp) / span, 0, 1), invG) * 255;
+      v = cf * (v - 128) + 128 + bOff;
+      lut[i] = clamp(v, 0, 255);
+    }
     for (let i = 0; i < d.length; i += 4) { d[i] = lut[d[i]]; d[i + 1] = lut[d[i + 1]]; d[i + 2] = lut[d[i + 2]]; }
+  }
+
+  const sat = (a.saturation != null ? a.saturation : 100) / 100;
+  const hue = a.hue || 0;
+  if (sat !== 1 || hue !== 0) {
+    // Hue rotation via the SVG feColorMatrix coefficients, then a
+    // luminance-preserving saturation lerp.
+    const rad = hue * Math.PI / 180, cA = Math.cos(rad), sA = Math.sin(rad);
+    const m00 = 0.213 + cA * 0.787 - sA * 0.213, m01 = 0.715 - cA * 0.715 - sA * 0.715, m02 = 0.072 - cA * 0.072 + sA * 0.928;
+    const m10 = 0.213 - cA * 0.213 + sA * 0.143, m11 = 0.715 + cA * 0.285 + sA * 0.140, m12 = 0.072 - cA * 0.072 - sA * 0.283;
+    const m20 = 0.213 - cA * 0.213 - sA * 0.787, m21 = 0.715 - cA * 0.715 + sA * 0.715, m22 = 0.072 + cA * 0.928 + sA * 0.072;
+    for (let i = 0; i < d.length; i += 4) {
+      let r = d[i], gg = d[i + 1], b = d[i + 2];
+      if (hue !== 0) {
+        const nr = m00 * r + m01 * gg + m02 * b;
+        const ng = m10 * r + m11 * gg + m12 * b;
+        const nb = m20 * r + m21 * gg + m22 * b;
+        r = nr; gg = ng; b = nb;
+      }
+      if (sat !== 1) {
+        const l = lum(r, gg, b);
+        r = l + (r - l) * sat; gg = l + (gg - l) * sat; b = l + (b - l) * sat;
+      }
+      d[i] = clamp(r, 0, 255); d[i + 1] = clamp(gg, 0, 255); d[i + 2] = clamp(b, 0, 255);
+    }
   }
 
   if (a.blur > 0) {
@@ -1282,17 +1392,18 @@ function filterPathBlur(src, w, h, s) {
 // this keeps the rendered characters un-stretched. Sampling is
 // alpha-weighted and transparent cells are skipped.
 function filterASCII(src, w, h, s) {
-  const cellH = Math.max(4, s.cellSize || 9);
+  const cellH = Math.max(4, s.cellSize || 8);
   const cellW = Math.max(3, Math.round(cellH * 0.55));
-  const contrast = (s.contrast || 110) / 100;
-  const color    = s.color     || 0;
-  const chars = ' .\'`^",:;Il!i><~+_-?][}{1)(|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$'.split('');
+  const contrast = (s.contrast || 120) / 100;
+  const color    = s.color != null ? s.color : 1;
+  const whiteBg  = (s.bg | 0) === 1;
+  const chars = [...(ASCII_SETS[s.charset | 0] || ASCII_SETS[0])];
   const nChars = chars.length;
   const sd = src.data;
 
   const off = new OffscreenCanvas(w, h);
   const ctx = off.getContext('2d');
-  ctx.fillStyle = '#000';
+  ctx.fillStyle = whiteBg ? '#fff' : '#000';
   ctx.fillRect(0, 0, w, h);
   ctx.font = `bold ${cellH}px monospace`;
   ctx.textBaseline = 'top';
@@ -1311,47 +1422,73 @@ function filterASCII(src, w, h, s) {
       if (wsum === 0) continue;
       const ar = R / wsum, ag = G / wsum, ab = B / wsum;
       const l = clamp((L / wsum) * contrast, 0, 255);
-      const ch = chars[Math.floor((l / 255) * (nChars - 1))];
-      ctx.fillStyle = color
-        ? `rgb(${ar | 0},${ag | 0},${ab | 0})`
-        : `rgb(${l | 0},${l | 0},${l | 0})`;
+      // On a white ground, ink density must grow as the cell darkens.
+      const t = whiteBg ? 1 - l / 255 : l / 255;
+      const ch = chars[Math.floor(t * (nChars - 1))];
+      if (color) ctx.fillStyle = `rgb(${ar | 0},${ag | 0},${ab | 0})`;
+      else {
+        const v = (whiteBg ? 255 - l : l) | 0;
+        ctx.fillStyle = `rgb(${v},${v},${v})`;
+      }
       ctx.fillText(ch, x, y);
     }
   }
   return ctx.getImageData(0, 0, w, h);
 }
 
-// ── Dithering (Floyd-Steinberg) ───────────────────────────────
+// ── Dithering (error diffusion + ordered Bayer) ───────────────
+// Algorithms 0–1 are serpentine error diffusion (Floyd–Steinberg,
+// Atkinson); 2–4 are ordered Bayer 2×2 / 4×4 / 8×8 threshold matrices.
 function filterDithering(src, w, h, s) {
+  const algo      = s.algorithm | 0;
   const levels    = Math.max(2, s.levels    || 2);
   const strength  = (s.strength  || 100) / 100;
-  const grayscale = s.grayscale  || 0;
-
-  const quantize = (v, L) => Math.round(v*(L-1)/255)*Math.round(255/(L-1));
+  const grayscale = s.grayscale != null ? s.grayscale : 1;
+  const step      = 255 / (levels - 1);
+  const quant     = v => clamp(Math.round(v / step) * step, 0, 255);
 
   const data = new Float32Array(src.data.length);
   for(let i=0;i<src.data.length;i++) data[i]=src.data[i];
 
   if (grayscale) {
-    for(let y=0;y<h;y++) for(let x=0;x<w;x++){
-      const i=(y*w+x)*4;
-      const l=lum(data[i],data[i+1],data[i+2]);
-      data[i]=data[i+1]=data[i+2]=l;
+    for(let i=0;i<w*h;i++){
+      const idx=i*4;
+      const l=lum(data[idx],data[idx+1],data[idx+2]);
+      data[idx]=data[idx+1]=data[idx+2]=l;
     }
   }
 
-  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
-    const i=(y*w+x)*4;
-    const oldR=clamp(data[i],0,255),oldG=clamp(data[i+1],0,255),oldB=clamp(data[i+2],0,255);
-    const newR=quantize(oldR,levels),newG=quantize(oldG,levels),newB=quantize(oldB,levels);
-    const errR=(oldR-newR)*strength,errG=(oldG-newG)*strength,errB=(oldB-newB)*strength;
-    data[i]=newR;data[i+1]=newG;data[i+2]=newB;
-    const spread=[[1,0,7/16],[-1,1,3/16],[0,1,5/16],[1,1,1/16]];
-    for(const [dx,dy,w2] of spread){
-      const nx=x+dx,ny=y+dy;
-      if(nx<0||nx>=w||ny<0||ny>=h) continue;
-      const ni=(ny*w+nx)*4;
-      data[ni]  +=errR*w2; data[ni+1]+=errG*w2; data[ni+2]+=errB*w2;
+  if (algo >= 2) {
+    // Ordered dithering: bias each pixel by the matrix threshold, quantize.
+    const m = algo === 2 ? BAYER_2 : algo === 3 ? BAYER_4 : BAYER_8;
+    const n = algo === 2 ? 2 : algo === 3 ? 4 : 8;
+    const n2 = n * n;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      const t = ((m[(y % n) * n + (x % n)] + 0.5) / n2 - 0.5) * step * strength;
+      data[i] = quant(data[i] + t); data[i+1] = quant(data[i+1] + t); data[i+2] = quant(data[i+2] + t);
+    }
+  } else {
+    // Serpentine error diffusion — alternating scan direction avoids the
+    // diagonal "worm" artifacts of a strict left-to-right pass.
+    const { div, taps } = DIFFUSION_KERNELS[algo] || DIFFUSION_KERNELS[0];
+    for (let y = 0; y < h; y++) {
+      const ltr = (y & 1) === 0;
+      for (let xi = 0; xi < w; xi++) {
+        const x = ltr ? xi : w - 1 - xi;
+        const i = (y * w + x) * 4;
+        for (let c = 0; c < 3; c++) {
+          const oldV = clamp(data[i + c], 0, 255);
+          const newV = quant(oldV);
+          const err  = (oldV - newV) * strength / div;
+          data[i + c] = newV;
+          for (const [tdx, tdy, tw] of taps) {
+            const nx = x + (ltr ? tdx : -tdx), ny = y + tdy;
+            if (nx < 0 || nx >= w || ny >= h) continue;
+            data[(ny * w + nx) * 4 + c] += err * tw;
+          }
+        }
+      }
     }
   }
 
@@ -1371,6 +1508,10 @@ function filterMatrixRain(src, w, h, s) {
   const colW    = Math.max(6, s.columns || 12);
   const density = (s.density || 70) / 100;
   const fade    = s.fade     || 5;
+  const up      = (s.direction | 0) === 1;
+  const glow    = (s.glow != null ? s.glow : 25) / 100;
+  const TINTS   = [[0,255,70],[0,229,255],[255,176,0],[235,235,235],[255,0,190]];
+  const [tR,tG,tB] = TINTS[clamp(s.tint | 0, 0, TINTS.length - 1)];
   const glyphs  = 'ｦｧｨｩｪｫｬｭｮｯｰｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉ0123456789!@#$%^&*'.split('');
 
   const off = new OffscreenCanvas(w, h);
@@ -1391,6 +1532,11 @@ function filterMatrixRain(src, w, h, s) {
   // Sample source to get average luminance per column for density
   ctx.font = `${colW - 1}px monospace`;
   ctx.textBaseline = 'top';
+  if (glow > 0) {
+    ctx.shadowColor = `rgb(${tR},${tG},${tB})`;
+    ctx.shadowBlur  = glow * colW * 0.9;
+  }
+  const headR = Math.min(255, tR + 170), headG = Math.min(255, tG + 170), headB = Math.min(255, tB + 170);
 
   // Seeded so the rain is stable between preview and export.
   const rng = mulberry32(0x4d52 ^ (w * 2246822519) ^ h);
@@ -1405,22 +1551,25 @@ function filterMatrixRain(src, w, h, s) {
     const avgL = cnt?sum/cnt:128;
     const colDensity = density * (avgL/255 * 0.7 + 0.3);
 
-    // Draw glyphs downward with fade
+    // Draw glyphs along the fall direction with a fading trail
     const startY = ((col * 137 + 42) % h) - h/2;
     for(let row=0;row<h;row+=colW){
       if(rng()>colDensity) continue;
       const y2 = startY + row;
       if(y2<0||y2>=h) continue;
-      // Brightness falls off with depth
+      const yPos = up ? h - colW - y2 : y2;   // Up: mirror the column
+      // Brightness falls off with trail depth
       const t = row/h;
       const bright = Math.round(255 * Math.pow(1-t, fade * 0.2));
+      const a = bright / 255;
       const isHead = row===0||rng()<0.05;
-      if(isHead) ctx.fillStyle=`rgba(180,255,180,${bright/255})`;
-      else ctx.fillStyle=`rgba(0,${bright},0,${bright/255})`;
+      if(isHead) ctx.fillStyle=`rgba(${headR},${headG},${headB},${a})`;
+      else ctx.fillStyle=`rgba(${tR*a|0},${tG*a|0},${tB*a|0},${a})`;
       const g = glyphs[Math.floor(rng()*glyphs.length)];
-      ctx.fillText(g, col, y2);
+      ctx.fillText(g, col, yPos);
     }
   }
+  ctx.shadowBlur = 0;
 
   return ctx.getImageData(0, 0, w, h);
 }
@@ -1430,6 +1579,8 @@ function filterContour(src, w, h, s) {
   const levels    = Math.max(2, s.levels    || 10);
   const thickness = s.thickness || 1;
   const colorMode = s.color     || 0;
+  const filled    = (s.fill   | 0) === 1;
+  const darkPaper = (s.invert | 0) === 1;
 
   // Build luminance map
   const lumaMap = new Float32Array(w*h);
@@ -1440,9 +1591,31 @@ function filterContour(src, w, h, s) {
 
   const out = new ImageData(w, h);
   const d = out.data;
-  for(let i=0;i<d.length;i+=4){d[i]=255;d[i+1]=255;d[i+2]=255;d[i+3]=255;}
-
   const step = 255/levels;
+  const paper = darkPaper ? 0 : 255;
+  const ink   = darkPaper ? 255 : 0;
+
+  if (filled) {
+    // Posterised relief: each band becomes a flat quantised tone.
+    for(let i=0;i<w*h;i++){
+      const idx=i*4;
+      const band = Math.min(levels-1, Math.floor(lumaMap[i]/step));
+      if(colorMode){
+        const ratio = ((band + 0.5) * step) / (lumaMap[i] || 1);
+        d[idx]  =clamp(src.data[idx]  *ratio,0,255);
+        d[idx+1]=clamp(src.data[idx+1]*ratio,0,255);
+        d[idx+2]=clamp(src.data[idx+2]*ratio,0,255);
+      } else {
+        const v0 = Math.round(band * 255 / (levels - 1));
+        const v = darkPaper ? 255 - v0 : v0;
+        d[idx]=d[idx+1]=d[idx+2]=v;
+      }
+      d[idx+3]=255;
+    }
+  } else {
+    for(let i=0;i<d.length;i+=4){d[i]=paper;d[i+1]=paper;d[i+2]=paper;d[i+3]=255;}
+  }
+
   for(let y=0;y<h;y++) for(let x=0;x<w;x++){
     const l = lumaMap[y*w+x];
     const band = Math.floor(l/step);
@@ -1457,11 +1630,10 @@ function filterContour(src, w, h, s) {
     }
     if(!isEdge) continue;
     const idx=(y*w+x)*4;
-    if(colorMode){
-      const si=idx;
-      d[idx]=src.data[si];d[idx+1]=src.data[si+1];d[idx+2]=src.data[si+2];
+    if(colorMode && !filled){
+      d[idx]=src.data[idx];d[idx+1]=src.data[idx+1];d[idx+2]=src.data[idx+2];
     } else {
-      d[idx]=0;d[idx+1]=0;d[idx+2]=0;
+      d[idx]=ink;d[idx+1]=ink;d[idx+2]=ink;
     }
     d[idx+3]=255;
   }
@@ -1469,72 +1641,66 @@ function filterContour(src, w, h, s) {
 }
 
 // ── Pixel Sort ────────────────────────────────────────────────
+// Runs are gated by a luminance band, then sorted by brightness, hue or
+// saturation, ascending or descending. Randomness leaves a fraction of
+// runs unsorted so the streaks break up organically.
 function filterPixelSort(src, w, h, s) {
-  const lo  = s.threshold || 80;
-  const hi  = s.upper     || 200;
-  const dir = s.direction || 0; // 0=horizontal,1=vertical
+  const lo   = s.threshold || 60;
+  const hi   = s.upper     || 220;
+  const dir  = s.direction || 0;                 // 0=horizontal, 1=vertical
+  const mode = s.mode      | 0;                  // 0=brightness, 1=hue, 2=saturation
+  const desc = (s.order | 0) === 1;
+  const randomness = (s.randomness || 0) / 100;
   const data = new Uint8ClampedArray(src.data);
+  const rng  = mulberry32(0x5057 ^ (w * 2654435761) ^ h);
 
-  if (!dir) {
-    // Sort rows
-    for(let y=0;y<h;y++){
-      let x=0;
-      while(x<w){
-        // Find run start (pixel in threshold range)
-        while(x<w){
-          const i=(y*w+x)*4;
-          const l=lum(data[i],data[i+1],data[i+2]);
-          if(l>=lo&&l<=hi) break; x++;
-        }
-        const start=x;
-        while(x<w){
-          const i=(y*w+x)*4;
-          const l=lum(data[i],data[i+1],data[i+2]);
-          if(l<lo||l>hi) break; x++;
-        }
-        const end=x;
-        if(end<=start+1) continue;
-        // Extract, sort by luma, put back
-        const run=[];
-        for(let k=start;k<end;k++){
-          const i=(y*w+k)*4;
-          run.push([lum(data[i],data[i+1],data[i+2]),data[i],data[i+1],data[i+2]]);
-        }
-        run.sort((a,b)=>a[0]-b[0]);
-        for(let k=0;k<run.length;k++){
-          const i=(y*w+(start+k))*4;
-          data[i]=run[k][1];data[i+1]=run[k][2];data[i+2]=run[k][3];
-        }
+  const key = (r, g, b) => {
+    if (mode === 0) return lum(r, g, b);
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), c = mx - mn;
+    if (mode === 2) return mx === 0 ? 0 : c / mx * 255;          // saturation
+    if (c === 0) return 0;                                        // hue
+    let hh;
+    if (mx === r)      hh = ((g - b) / c + 6) % 6;
+    else if (mx === g) hh = (b - r) / c + 2;
+    else               hh = (r - g) / c + 4;
+    return hh * 42.5;
+  };
+
+  const lineCount = dir ? w : h;
+  const lineLen   = dir ? h : w;
+  const idxOf = dir
+    ? (li, t) => (t * w + li) * 4
+    : (li, t) => (li * w + t) * 4;
+
+  for (let li = 0; li < lineCount; li++) {
+    let t = 0;
+    while (t < lineLen) {
+      // Find run start (pixel in threshold band)
+      while (t < lineLen) {
+        const i = idxOf(li, t);
+        const l = lum(data[i], data[i+1], data[i+2]);
+        if (l >= lo && l <= hi) break; t++;
       }
-    }
-  } else {
-    // Sort columns
-    for(let x=0;x<w;x++){
-      let y=0;
-      while(y<h){
-        while(y<h){
-          const i=(y*w+x)*4;
-          const l=lum(data[i],data[i+1],data[i+2]);
-          if(l>=lo&&l<=hi) break; y++;
-        }
-        const start=y;
-        while(y<h){
-          const i=(y*w+x)*4;
-          const l=lum(data[i],data[i+1],data[i+2]);
-          if(l<lo||l>hi) break; y++;
-        }
-        const end=y;
-        if(end<=start+1) continue;
-        const run=[];
-        for(let k=start;k<end;k++){
-          const i=(k*w+x)*4;
-          run.push([lum(data[i],data[i+1],data[i+2]),data[i],data[i+1],data[i+2]]);
-        }
-        run.sort((a,b)=>a[0]-b[0]);
-        for(let k=0;k<run.length;k++){
-          const i=((start+k)*w+x)*4;
-          data[i]=run[k][1];data[i+1]=run[k][2];data[i+2]=run[k][3];
-        }
+      const start = t;
+      while (t < lineLen) {
+        const i = idxOf(li, t);
+        const l = lum(data[i], data[i+1], data[i+2]);
+        if (l < lo || l > hi) break; t++;
+      }
+      const end = t;
+      if (end <= start + 1) continue;
+      if (randomness > 0 && rng() < randomness) continue;
+      // Extract, sort by key, put back
+      const run = [];
+      for (let k = start; k < end; k++) {
+        const i = idxOf(li, k);
+        run.push([key(data[i], data[i+1], data[i+2]), data[i], data[i+1], data[i+2]]);
+      }
+      run.sort((a, b) => a[0] - b[0]);
+      if (desc) run.reverse();
+      for (let k = 0; k < run.length; k++) {
+        const i = idxOf(li, start + k);
+        data[i] = run[k][1]; data[i+1] = run[k][2]; data[i+2] = run[k][3];
       }
     }
   }
@@ -1549,21 +1715,24 @@ function filterThreshold(src, w, h, s) {
   const levels  = Math.max(2, s.levels  || 2);
   const smooth  = s.smooth  || 0;
   const channel = s.channel || 0; // 0=luma, 1=per-channel
+  const dither  = (s.dither | 0) === 1;
   const step    = 255/(levels-1);
   const data = new Uint8ClampedArray(src.data);
   if(smooth) blurData(data, w, h, smooth);
 
   const out = new ImageData(w, h);
   const d = out.data;
-  for(let i=0;i<w*h;i++){
-    const idx=i*4;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const idx=(y*w+x)*4;
+    // Ordered dither biases values around each quantisation boundary.
+    const t = dither ? ((BAYER_4[(y % 4) * 4 + (x % 4)] + 0.5) / 16 - 0.5) * step : 0;
     if(channel){
-      d[idx]  =Math.round(data[idx]  /step)*step;
-      d[idx+1]=Math.round(data[idx+1]/step)*step;
-      d[idx+2]=Math.round(data[idx+2]/step)*step;
+      d[idx]  =clamp(Math.round((data[idx]  +t)/step)*step,0,255);
+      d[idx+1]=clamp(Math.round((data[idx+1]+t)/step)*step,0,255);
+      d[idx+2]=clamp(Math.round((data[idx+2]+t)/step)*step,0,255);
     } else {
       const l=lum(data[idx],data[idx+1],data[idx+2]);
-      const q=Math.round(l/step)*step;
+      const q=clamp(Math.round((l+t)/step)*step,0,255);
       const ratio=q/(l||1);
       d[idx]  =clamp(data[idx]  *ratio,0,255);
       d[idx+1]=clamp(data[idx+1]*ratio,0,255);
@@ -1574,8 +1743,9 @@ function filterThreshold(src, w, h, s) {
   return out;
 }
 
-// ── Edge Detection (Sobel) ────────────────────────────────────
+// ── Edge Detection (Sobel / Prewitt / Laplacian) ──────────────
 function filterEdgeDetect(src, w, h, s) {
+  const algo     = s.algorithm | 0;
   const strength = s.strength || 3;
   const invert   = s.invert   || 1;
   const colorize = s.color    || 0;
@@ -1587,16 +1757,26 @@ function filterEdgeDetect(src, w, h, s) {
 
   const out = new ImageData(w, h);
   const d = out.data;
-  const Kx=[-1,0,1,-2,0,2,-1,0,1];
-  const Ky=[-1,-2,-1,0,0,0,1,2,1];
+  const Kx = algo === 1 ? [-1,0,1,-1,0,1,-1,0,1] : [-1,0,1,-2,0,2,-1,0,1];   // Prewitt : Sobel
+  const Ky = algo === 1 ? [-1,-1,-1,0,0,0,1,1,1] : [-1,-2,-1,0,0,0,1,2,1];
+  const KL = [0,1,0,1,-4,1,0,1,0];                                            // Laplacian
 
   for(let y=0;y<h;y++) for(let x=0;x<w;x++){
-    let gx=0,gy=0,k=0;
-    for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++,k++){
-      const l=lumas[clamp(y+dy,0,h-1)*w+clamp(x+dx,0,w-1)];
-      gx+=l*Kx[k]; gy+=l*Ky[k];
+    let mag;
+    if (algo === 2) {
+      let g=0,k=0;
+      for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++,k++){
+        g+=lumas[clamp(y+dy,0,h-1)*w+clamp(x+dx,0,w-1)]*KL[k];
+      }
+      mag=clamp(Math.abs(g)/255*strength*strength*10,0,255);
+    } else {
+      let gx=0,gy=0,k=0;
+      for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++,k++){
+        const l=lumas[clamp(y+dy,0,h-1)*w+clamp(x+dx,0,w-1)];
+        gx+=l*Kx[k]; gy+=l*Ky[k];
+      }
+      mag=clamp(Math.sqrt(gx*gx+gy*gy)/255*strength*strength*4,0,255);
     }
-    const mag=clamp(Math.sqrt(gx*gx+gy*gy)/255*strength*strength*4,0,255);
     const idx=(y*w+x)*4;
     if(colorize){
       const si=idx;
@@ -1621,26 +1801,32 @@ function filterCrosshatch(src, w, h, s) {
   const spacing   = Math.max(2, s.spacing   || 7);
   const lineWidth = s.lineWidth || 1;
   const passes    = clamp(s.passes || 3, 1, 4);
+  const angOff    = s.angle || 0;
+  const rand      = (s.randomness != null ? s.randomness : 15) / 100;
   const sd = src.data;
+  const rng = mulberry32(0xc405 ^ (w * 2246822519) ^ h);
 
   const off = new OffscreenCanvas(w, h);
   const ctx = off.getContext('2d');
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
   ctx.strokeStyle = '#000'; ctx.lineWidth = lineWidth; ctx.lineCap = 'round';
 
-  const angles = [45, -45, 90, 0].slice(0, passes).map(a => a * Math.PI / 180);
+  const angles = [45, -45, 90, 0].slice(0, passes).map(a => (a + angOff) * Math.PI / 180);
   const span = Math.hypot(w, h);
   const cx0 = w / 2, cy0 = h / 2;
 
   angles.forEach((ang, pi) => {
-    const cos = Math.cos(ang), sin = Math.sin(ang);   // along the line
-    const nx = -sin, ny = cos;                         // band normal
     const thresh = 255 * (1 - (pi + 1) / (passes + 1)); // later layers = darker only
     for (let b = -span; b <= span; b += spacing) {
+      // Per-line wobble + offset jitter give the strokes a hand-drawn feel.
+      const wob = (rng() - 0.5) * rand * 0.1;
+      const cos = Math.cos(ang + wob), sin = Math.sin(ang + wob); // along the line
+      const nx = -sin, ny = cos;                                   // band normal
+      const bj = b + (rng() - 0.5) * spacing * rand;
       let drawing = false, x0 = 0, y0 = 0, px = 0, py = 0;
       const flush = () => { if (drawing) { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(px, py); ctx.stroke(); drawing = false; } };
       for (let t = -span; t <= span; t += 1.5) {
-        const x = cx0 + cos * t + nx * b, y = cy0 + sin * t + ny * b;
+        const x = cx0 + cos * t + nx * bj, y = cy0 + sin * t + ny * bj;
         const ix = Math.round(x), iy = Math.round(y);
         let dark = false;
         if (ix >= 0 && iy >= 0 && ix < w && iy < h) {
@@ -1661,6 +1847,7 @@ function filterCrosshatch(src, w, h, s) {
 // wave whose strength is modulated by local luminance, so detail ripples
 // while flat areas stay calm.
 function filterWaveLines(src, w, h, s) {
+  if ((s.mode | 0) === 1) return waveLineScreen(src, w, h, s);
   const amp  = s.amplitude || 12;
   const freq = s.frequency || 5;
   const vert = (s.vertical != null ? s.vertical : 40) / 100;
@@ -1688,16 +1875,77 @@ function filterWaveLines(src, w, h, s) {
   return out;
 }
 
+// Line-screen mode: the image is redrawn as a set of parallel ink lines
+// displaced by local darkness (the classic "Unknown Pleasures" look).
+// Frequency sets line density and adds a gentle ripple; Vertical % ≥ 50
+// runs the lines vertically instead.
+function waveLineScreen(src, w, h, s) {
+  const amp  = s.amplitude || 12;
+  const freq = s.frequency || 5;
+  const vertical = (s.vertical != null ? s.vertical : 40) >= 50;
+  const sd = src.data;
+
+  const off = new OffscreenCanvas(w, h);
+  const ctx = off.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = '#000'; ctx.lineWidth = 1.2; ctx.lineJoin = 'round';
+
+  const extent  = vertical ? w : h;   // across the lines
+  const length  = vertical ? h : w;   // along a line
+  const spacing = Math.max(3, Math.round(extent / (6 + freq * 3)));
+
+  const sampleDark = (along, across) => {
+    const x = vertical ? clamp(Math.round(across), 0, w - 1) : clamp(along, 0, w - 1);
+    const y = vertical ? clamp(along, 0, h - 1) : clamp(Math.round(across), 0, h - 1);
+    const i = (y * w + x) * 4;
+    if (sd[i + 3] === 0) return 0;                     // transparent = flat line
+    return 1 - lum(sd[i], sd[i + 1], sd[i + 2]) / 255; // dark = displaced
+  };
+
+  for (let base = spacing / 2; base < extent; base += spacing) {
+    ctx.beginPath();
+    let started = false;
+    for (let t = 0; t <= length; t += 2) {
+      const dark = sampleDark(Math.min(t, length - 1), base);
+      const disp = dark * amp;
+      const pos = base - disp + Math.sin(t / length * Math.PI * 2 * freq + base * 0.15) * disp * 0.35;
+      const x = vertical ? pos : t, y = vertical ? t : pos;
+      if (!started) { ctx.moveTo(x, y); started = true; }
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  return ctx.getImageData(0, 0, w, h);
+}
+
 // ── Noise Field ───────────────────────────────────────────────
 function filterNoiseField(src, w, h, s) {
   const scale    = s.scale    || 40;
   const strength = (s.strength|| 60) / 100;
+  const octaves  = clamp(s.octaves || 4, 1, 6);
   const colorize = s.colorize || 0;
+  const displace = (s.mode | 0) === 1;
   const out = new ImageData(w, h);
   const d = out.data;
 
+  if (displace) {
+    // Distort-only: two independent noise fields push each pixel around,
+    // smearing the image into an organic flow field.
+    const amt = strength * scale * 0.35;
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+      const nx = (fractalNoise(x, y, octaves, scale, 1234) * 2 - 1) * amt;
+      const ny = (fractalNoise(x, y, octaves, scale, 7777) * 2 - 1) * amt;
+      const sx = clamp(Math.round(x + nx), 0, w - 1);
+      const sy = clamp(Math.round(y + ny), 0, h - 1);
+      const si = (sy * w + sx) * 4, idx = (y * w + x) * 4;
+      d[idx] = src.data[si]; d[idx+1] = src.data[si+1];
+      d[idx+2] = src.data[si+2]; d[idx+3] = src.data[si+3];
+    }
+    return out;
+  }
+
   for(let y=0;y<h;y++) for(let x=0;x<w;x++){
-    const n=fractalNoise(x, y, 4, scale, 1234);
+    const n=fractalNoise(x, y, octaves, scale, 1234);
     const ni=n*2-1; // -1..1
     const idx=(y*w+x)*4;
     const si=idx;
@@ -1719,9 +1967,11 @@ function filterNoiseField(src, w, h, s) {
 
 // ── Voronoi ───────────────────────────────────────────────────
 function filterVoronoi(src, w, h, s) {
-  const nPoints = Math.min(500, s.points || 80);
+  const nPoints = Math.min(500, s.points || 150);
+  const avgMode = s.colorMode != null ? (s.colorMode | 0) === 1 : true;
   const showEdges = s.edges  || 0;
-  const edgeW    = s.edgeW   || 1;
+  const edgeW    = clamp(s.edgeW || 1, 1, 4);
+  const ev       = (s.edgeColor | 0) === 1 ? 255 : 0;
 
   // Generate random seed points
   const pts = [];
@@ -1732,7 +1982,6 @@ function filterVoronoi(src, w, h, s) {
 
   // For each pixel, find nearest Voronoi site
   const siteOf = new Int16Array(w*h);
-  const dist2  = new Float32Array(w*h).fill(Infinity);
 
   // Bucket the points into a grid for O(n) lookup
   const bSize = Math.max(20, (w*h/nPoints)|0);
@@ -1757,15 +2006,32 @@ function filterVoronoi(src, w, h, s) {
       }
     }
     siteOf[idx]=minI;
-    dist2[idx]=minD;
   }
 
-  // Sample source color at each Voronoi seed
-  const cellColors = pts.map(([px,py])=>{
-    const sx=clamp(Math.round(px),0,w-1),sy=clamp(Math.round(py),0,h-1);
-    const i=(sy*w+sx)*4;
-    return [src.data[i],src.data[i+1],src.data[i+2]];
-  });
+  // Cell colours: average every pixel in the cell (higher fidelity),
+  // or sample the single pixel under the seed (flatter, more abstract).
+  let cellColors;
+  if (avgMode) {
+    const sums = new Float64Array(nPoints * 4);
+    for(let i=0;i<w*h;i++){
+      const si=siteOf[i], idx=i*4;
+      sums[si*4]  +=src.data[idx];
+      sums[si*4+1]+=src.data[idx+1];
+      sums[si*4+2]+=src.data[idx+2];
+      sums[si*4+3]++;
+    }
+    cellColors = pts.map((_, i) => {
+      const n = sums[i*4+3];
+      if (!n) return [0,0,0];
+      return [sums[i*4]/n, sums[i*4+1]/n, sums[i*4+2]/n];
+    });
+  } else {
+    cellColors = pts.map(([px,py])=>{
+      const sx=clamp(Math.round(px),0,w-1),sy=clamp(Math.round(py),0,h-1);
+      const i=(sy*w+sx)*4;
+      return [src.data[i],src.data[i+1],src.data[i+2]];
+    });
+  }
 
   const out = new ImageData(w, h);
   const d = out.data;
@@ -1775,12 +2041,12 @@ function filterVoronoi(src, w, h, s) {
     const [R,G,B]=cellColors[cell];
     let isEdge=false;
     if(showEdges){
-      for(let dy=-1;dy<=1&&!isEdge;dy++) for(let dx=-1;dx<=1&&!isEdge;dx++){
+      for(let dy=-edgeW;dy<=edgeW&&!isEdge;dy++) for(let dx=-edgeW;dx<=edgeW&&!isEdge;dx++){
         const nx=clamp(x+dx,0,w-1),ny=clamp(y+dy,0,h-1);
         if(siteOf[ny*w+nx]!==cell) isEdge=true;
       }
     }
-    if(isEdge){d[idx]=0;d[idx+1]=0;d[idx+2]=0;}
+    if(isEdge){d[idx]=ev;d[idx+1]=ev;d[idx+2]=ev;}
     else{d[idx]=R;d[idx+1]=G;d[idx+2]=B;}
     d[idx+3]=255;
   }
@@ -1791,16 +2057,19 @@ function filterVoronoi(src, w, h, s) {
 // Deterministic (seeded) so the preview matches the export and the
 // effect doesn't reshuffle on every re-render.
 function filterVHS(src, w, h, s) {
-  const chroma    = s.chroma    || 8;
+  const chroma    = s.chroma    || 6;
   const scanlines = s.scanlines || 3;
-  const noiseAmt  = (s.noise    || 18) / 100;
+  const noiseAmt  = (s.noise != null ? s.noise : 12) / 100;
+  const bleed     = (s.bleed != null ? s.bleed : 35) / 100;
+  const tracking  = (s.tracking != null ? s.tracking : 35) / 100;
   const rng = mulberry32(0x5651 ^ (w * 73856093) ^ (h * 19349663));
   const out = new ImageData(w, h);
   const d = out.data, sd = src.data;
 
   // Per-row tape-tracking jitter, decided once up front.
   const rowJit = new Int16Array(h);
-  for (let y = 0; y < h; y++) rowJit[y] = rng() < 0.05 ? ((rng() - 0.5) * chroma * 3) | 0 : 0;
+  const jitP = 0.02 + tracking * 0.08;
+  for (let y = 0; y < h; y++) rowJit[y] = rng() < jitP ? ((rng() - 0.5) * chroma * 3) | 0 : 0;
 
   for (let y = 0; y < h; y++) {
     const jitter = rowJit[y];
@@ -1820,12 +2089,38 @@ function filterVHS(src, w, h, s) {
     }
   }
 
-  // A few horizontal tracking-glitch bands.
-  const nBands = (rng() * 3 | 0) + 1;
+  // Colour bleed: the chroma of tape playback smears horizontally — box
+  // blur the red and blue channels along each row (sliding window, O(1)).
+  const br = Math.round(bleed * 8);
+  if (br > 0) {
+    const n = 2 * br + 1;
+    const tmpRow = new Float32Array(w * 2);
+    for (let y = 0; y < h; y++) {
+      const row = y * w * 4;
+      let R = 0, B = 0;
+      for (let k = -br; k <= br; k++) {
+        const i = row + clamp(k, 0, w - 1) * 4;
+        R += d[i]; B += d[i + 2];
+      }
+      for (let x = 0; x < w; x++) {
+        tmpRow[x * 2] = R / n; tmpRow[x * 2 + 1] = B / n;
+        const ai = row + clamp(x + br + 1, 0, w - 1) * 4;
+        const si = row + clamp(x - br, 0, w - 1) * 4;
+        R += d[ai] - d[si]; B += d[ai + 2] - d[si + 2];
+      }
+      for (let x = 0; x < w; x++) {
+        const i = row + x * 4;
+        d[i] = tmpRow[x * 2]; d[i + 2] = tmpRow[x * 2 + 1];
+      }
+    }
+  }
+
+  // Horizontal tracking-glitch bands — count and violence scale with Tracking.
+  const nBands = Math.round(tracking * 5);
   for (let bnd = 0; bnd < nBands; bnd++) {
     const bandY = rng() * h | 0;
-    const bandH = (rng() * 6 + 2) | 0;
-    const shift = ((rng() - 0.5) * chroma * 4) | 0;
+    const bandH = (rng() * (2 + tracking * 8) + 2) | 0;
+    const shift = ((rng() - 0.5) * chroma * 4 * (0.5 + tracking)) | 0;
     for (let y2 = bandY; y2 < Math.min(h, bandY + bandH); y2++) {
       for (let x2 = 0; x2 < w; x2++) {
         const srcX = clamp(x2 + shift, 0, w - 1);
@@ -2002,21 +2297,36 @@ function filterSticker(src, w, h, s) {
   for(let i=0;i<w*h;i++) mask[i]=inBg[i]?0:1;
 
   // ── Step 2: dilate mask for border ────────────────────────
+  // Two-pass chamfer distance transform: O(n) regardless of border width
+  // (the old per-pixel disc scan was O(n·borderW²)).
   const borderMask = borderW > 0 ? new Uint8Array(w * h) : null;
   if(borderMask){
-    for(let y=0;y<h;y++) for(let x=0;x<w;x++){
-      if(mask[y*w+x]) continue; // already subject
-      // Check if any pixel within borderW is subject
-      let found=false;
-      for(let dy=-borderW;dy<=borderW&&!found;dy++){
-        for(let dx=-borderW;dx<=borderW&&!found;dx++){
-          if(dx*dx+dy*dy>borderW*borderW) continue;
-          const nx=clamp(x+dx,0,w-1),ny=clamp(y+dy,0,h-1);
-          if(mask[ny*w+nx]) found=true;
-        }
+    const INF = 1e7;
+    const dist = new Float32Array(w * h);
+    for(let i=0;i<w*h;i++) dist[i] = mask[i] ? 0 : INF;
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++){        // forward pass
+      const i=y*w+x; let dv=dist[i];
+      if(dv===0) continue;
+      if(x>0) dv=Math.min(dv,dist[i-1]+1);
+      if(y>0){
+        dv=Math.min(dv,dist[i-w]+1);
+        if(x>0)   dv=Math.min(dv,dist[i-w-1]+1.4);
+        if(x<w-1) dv=Math.min(dv,dist[i-w+1]+1.4);
       }
-      if(found) borderMask[y*w+x]=1;
+      dist[i]=dv;
     }
+    for(let y=h-1;y>=0;y--) for(let x=w-1;x>=0;x--){  // backward pass
+      const i=y*w+x; let dv=dist[i];
+      if(dv===0) continue;
+      if(x<w-1) dv=Math.min(dv,dist[i+1]+1);
+      if(y<h-1){
+        dv=Math.min(dv,dist[i+w]+1);
+        if(x<w-1) dv=Math.min(dv,dist[i+w+1]+1.4);
+        if(x>0)   dv=Math.min(dv,dist[i+w-1]+1.4);
+      }
+      dist[i]=dv;
+    }
+    for(let i=0;i<w*h;i++) if(!mask[i] && dist[i]<=borderW) borderMask[i]=1;
   }
 
   // ── Step 3: border color from hue ─────────────────────────
@@ -2348,7 +2658,7 @@ if (downloadAllBtn) downloadAllBtn.addEventListener('click', downloadAll);
 // ── Default source: the 🌱 sprout ─────────────────────────────
 // Until the user uploads, the grid previews every filter on a sprout —
 // the studio doubles as the live catalog. Upload replaces state.src.
-function makeSproutSource(size = 320) {
+function makeSproutSource(size = 400) {
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
