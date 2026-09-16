@@ -15,6 +15,22 @@
   const PER_PAGE = 9;
   const FALLBACK_IMG = 'https://pub-9c199549e11948eb8b255ae7436c1cb5.r2.dev/assests/images/projects%20no%20img.png';
 
+  // Keep experimental tools visible without letting them lead the portfolio.
+  // Their relative order is intentional, and the group sits immediately after
+  // Eyewear Database System in the default portfolio view.
+  const DEPRIORITIZED_IDS = [
+    'darkroom',
+    'nyc-soundhood',
+    'pdf-studio',
+    'fashion-toolbox',
+  ];
+  const portfolioOrder = window.PROJECTS
+    .map(p => p.id)
+    .filter(id => !DEPRIORITIZED_IDS.includes(id));
+  const eyewearDbIndex = portfolioOrder.indexOf('eyewear-db');
+  portfolioOrder.splice(eyewearDbIndex + 1, 0, ...DEPRIORITIZED_IDS);
+  const portfolioRank = new Map(portfolioOrder.map((id, index) => [id, index]));
+
   // Remove the static crawlable fallback cards before building the interactive grid.
   grid.innerHTML = '';
 
@@ -25,7 +41,7 @@
     affiliation: new Set(),
     type:        new Set(),
   };
-  let activeSort  = 'year-desc';
+  let activeSort  = 'portfolio';
   let currentPage = 1;
   let filtered    = [];
 
@@ -263,7 +279,9 @@
           && (sel.type.size        === 0 || sel.type.has(card.dataset.type));
     });
 
-    if (activeSort === 'year-desc') {
+    if (activeSort === 'portfolio') {
+      filtered.sort((a, b) => portfolioRank.get(a.dataset.id) - portfolioRank.get(b.dataset.id));
+    } else if (activeSort === 'year-desc') {
       filtered.sort((a, b) => Number(b.dataset.year) - Number(a.dataset.year));
     } else if (activeSort === 'year-asc') {
       filtered.sort((a, b) => Number(a.dataset.year) - Number(b.dataset.year));

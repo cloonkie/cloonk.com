@@ -2,12 +2,23 @@ create table if not exists public.door_tracker_allowed_users (
   email text primary key,
   display_name text not null,
   tenant text not null default 'dept',
+  access_level text not null default 'editor',
   created_at timestamptz not null default now()
 );
 
 -- Backfill for installs that pre-date the tenant column.
 alter table public.door_tracker_allowed_users
   add column if not exists tenant text not null default 'dept';
+
+alter table public.door_tracker_allowed_users
+  add column if not exists access_level text not null default 'editor';
+
+alter table public.door_tracker_allowed_users
+  drop constraint if exists door_tracker_allowed_users_access_level_check;
+
+alter table public.door_tracker_allowed_users
+  add constraint door_tracker_allowed_users_access_level_check
+  check (access_level in ('viewer', 'editor', 'admin'));
 
 create table if not exists public.door_tracker_state (
   key text primary key,
@@ -68,6 +79,7 @@ using (
     select 1
     from public.door_tracker_allowed_users u
     where u.email = lower(auth.jwt() ->> 'email')
+      and u.access_level in ('editor', 'admin')
   )
 )
 with check (
@@ -75,6 +87,7 @@ with check (
     select 1
     from public.door_tracker_allowed_users u
     where u.email = lower(auth.jwt() ->> 'email')
+      and u.access_level in ('editor', 'admin')
   )
 );
 
@@ -99,6 +112,7 @@ using (
     select 1
     from public.door_tracker_allowed_users u
     where u.email = lower(auth.jwt() ->> 'email')
+      and u.access_level in ('editor', 'admin')
   )
 )
 with check (
@@ -106,6 +120,7 @@ with check (
     select 1
     from public.door_tracker_allowed_users u
     where u.email = lower(auth.jwt() ->> 'email')
+      and u.access_level in ('editor', 'admin')
   )
 );
 
@@ -114,10 +129,14 @@ with check (
 -- `tenant` decides which dataset they see: same tenant = shared dataset,
 -- different tenant = isolated dataset. 'dept' is the legacy default and
 -- maps onto the original unprefixed state row (no migration needed).
--- insert into public.door_tracker_allowed_users (email, display_name, tenant)
+-- `access_level` decides whether they can edit: 'viewer' = read/export only,
+-- 'editor' and 'admin' = read/write shared state and restore points.
+-- insert into public.door_tracker_allowed_users (email, display_name, tenant, access_level)
 -- values
---   ('kevin@example.com',           'Kevin',          'dept'),
---   ('specialty-lead@example.com',  'Specialty Lead', 'specialty')
+--   ('kevin@example.com',           'Kevin',          'dept',      'admin'),
+--   ('viewer@example.com',          'Viewer',         'dept',      'viewer'),
+--   ('specialty-lead@example.com',  'Specialty Lead', 'specialty', 'editor')
 -- on conflict (email) do update set
 --   display_name = excluded.display_name,
---   tenant       = excluded.tenant;
+--   tenant       = excluded.tenant,
+--   access_level = excluded.access_level;

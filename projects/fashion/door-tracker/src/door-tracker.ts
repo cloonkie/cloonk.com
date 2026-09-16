@@ -111,6 +111,56 @@ const GUEST_SAVE_KEY='guest:latest';
    and mode 'tenant:specialty'. */
 const LEGACY_TENANT='dept';
 function currentTenant(){ return (currentUser && currentUser.tenant) ? currentUser.tenant : LEGACY_TENANT; }
+function normalizeAccessLevel(v){
+  const s=String(v||'editor').trim().toLowerCase().replace(/[\s-]+/g,'_');
+  if(['viewer','view','read','readonly','read_only'].includes(s)) return 'viewer';
+  if(['admin','owner'].includes(s)) return 'admin';
+  return 'editor';
+}
+function currentAccessLevel(){ return normalizeAccessLevel(currentUser && currentUser.access); }
+function currentUserCanWrite(){
+  if(!currentUser) return false;
+  if(currentUser.isGuest) return true;
+  return currentAccessLevel()!=='viewer';
+}
+function requireWriteAccess(action='make changes'){
+  if(currentUserCanWrite()) return true;
+  toast(`View-only login: you can view and export, but cannot ${action}.`);
+  return false;
+}
+function applyAccessMode(){
+  const canWrite=currentUserCanWrite();
+  document.body.classList.toggle('view-only-user', !!currentUser && !canWrite);
+  const chip=document.getElementById('userChip');
+  if(chip) chip.classList.toggle('view-only', !!currentUser && !canWrite);
+  const saveIndicator=document.getElementById('saveIndicator');
+  if(saveIndicator && currentUser && !canWrite){
+    saveIndicator.classList.remove('save-pending','save-saving','save-saved','save-local','save-error');
+    saveIndicator.textContent='View only';
+    saveIndicator.setAttribute('title','This login can view and export, but cannot save changes.');
+  }
+  const selectors=[
+    '[onclick^="manualSaveNow"]',
+    '[onclick^="openAddModal"]',
+    '[onclick^="openImportModal"]',
+    '[onclick^="createManualSnapshot"]'
+  ];
+  selectors.forEach(sel=>{
+    document.querySelectorAll(sel).forEach(el=>{
+      (el as any).disabled=!canWrite;
+      el.setAttribute('aria-disabled', String(!canWrite));
+      el.classList.toggle('is-disabled', !canWrite);
+      if(!canWrite && !el.getAttribute('data-view-only-title')){
+        el.setAttribute('data-view-only-title', el.getAttribute('title') || '');
+        el.setAttribute('title','View-only login');
+      }else if(canWrite && el.hasAttribute('data-view-only-title')){
+        const prev=el.getAttribute('data-view-only-title');
+        if(prev) el.setAttribute('title',prev); else el.removeAttribute('title');
+        el.removeAttribute('data-view-only-title');
+      }
+    });
+  });
+}
 function currentSaveKey(){
   if (currentUser && currentUser.isGuest) return GUEST_SAVE_KEY;
   const t=currentTenant();
@@ -234,6 +284,7 @@ function resumeSharedSync(){ _sharedSyncRetryAt=0; }
 function sharedStateKey(){ return currentSaveKey(); }
 function sharedUserName(){ return currentUserName(); }
 async function saveSharedLatest(row){
+  if(!requireWriteAccess('save shared changes')) return false;
   const cfg=getSyncConfig();
   const client=getSupabaseClient();
   if(!cfg || !client) return false;
@@ -260,6 +311,7 @@ async function loadSharedLatest(){
   return data && data.payload ? data.payload : null;
 }
 async function createSharedRestorePoint(row){
+  if(!requireWriteAccess('create restore points')) return false;
   const cfg=getSyncConfig();
   const client=getSupabaseClient();
   if(!cfg || !client) return false;
@@ -297,6 +349,7 @@ async function listSharedRestorePoints(){
   }));
 }
 async function deleteSharedRestorePoint(id){
+  if(!requireWriteAccess('delete restore points')) return false;
   const cfg=getSyncConfig();
   const client=getSupabaseClient();
   if(!cfg || !client) return false;
@@ -337,6 +390,7 @@ function persistAutoState(){
     .catch(err=>{ setSaveIndicator('error'); throw err; });
 }
 function queueAutosave(){
+  if(!currentUserCanWrite()) return;
   _sharedDirty=true;
   if(_autosaveQueued) return;
   _autosaveQueued=true;
@@ -345,6 +399,7 @@ function queueAutosave(){
   _autosaveTimer=setTimeout(()=>{_autosaveQueued=false;persistAutoState();},250);
 }
 function manualSaveNow(){
+  if(!requireWriteAccess('save changes')) return Promise.resolve();
   clearTimeout(_autosaveTimer);
   _autosaveQueued=false;
   setSaveIndicator('saving');
@@ -372,6 +427,12 @@ let _saveIndicatorClear=null;
 function setSaveIndicator(state){
   const el=document.getElementById('saveIndicator');
   if(!el) return;
+  if(currentUser && !currentUserCanWrite()){
+    el.classList.remove('save-pending','save-saving','save-saved','save-local','save-error');
+    el.textContent='View only';
+    el.setAttribute('title','This login can view and export, but cannot save changes.');
+    return;
+  }
   el.classList.remove('save-pending','save-saving','save-saved','save-local','save-error');
   let label='';
   if(state==='saving'){ label='Saving…'; el.classList.add('save-saving'); }
@@ -431,6 +492,7 @@ function migrateLegacyLocalStorage(){
    Auto snapshots stay local (IndexedDB) so the 5-minute timer never writes
    to Supabase on its own; only manual snapshots are pushed shared. */
 function createRestorePoint(label,auto){
+  if(!auto && !requireWriteAccess('create restore points')) return Promise.reject(new Error('View-only user'));
   const mode=currentSaveMode();
   const id=mode+':'+(auto?'auto-':'snap-')+Date.now()+'-'+Math.random().toString(36).slice(2,7);
   const row=Object.assign({id,mode,label:label||(auto?'Auto':'Snapshot'),auto:!!auto,savedAt:new Date().toISOString()},snapshotPayload());
@@ -462,6 +524,7 @@ function listRestorePoints(){
     });
 }
 function deleteRestorePoint(id){
+  if(!requireWriteAccess('delete restore points')) return Promise.resolve();
   const localDelete=withStore(STORE_RESTORE,'readwrite',s=>reqAsPromise(s.delete(id))).catch(()=>{});
   const sharedDelete=sharedSyncAvailable()
     ? deleteSharedRestorePoint(id).catch(err=>{ pauseSharedSync(err); })
@@ -469,6 +532,7 @@ function deleteRestorePoint(id){
   return Promise.all([localDelete,sharedDelete]);
 }
 function restoreFromPoint(id){
+  if(!requireWriteAccess('restore snapshots')) return Promise.resolve();
   const localLookup=()=>withStore(STORE_RESTORE,'readonly',s=>reqAsPromise(s.get(id)));
   const lookup=sharedSyncAvailable()
     ? getSharedRestorePoint(id).then(row=>row||localLookup()).catch(()=>localLookup())
@@ -1573,6 +1637,7 @@ function getTabularGenderSummary(members,brand){
   return values.size ? [...values][0] : 'ALL';
 }
 async function setTabularGender(members,brand,el){
+  if(!requireWriteAccess('edit gender')) return;
   el=el || (event && event.target);
   if(!el || el.value==='Mixed') return;
   const next=normalizeGender(el.value);
@@ -1609,6 +1674,7 @@ function buildTabularGoalKey(members,brand){
   return [...members].map(normalizeRetailer).sort().join('~')+'|'+brand;
 }
 function setTabularGoal(key,el){
+  if(!requireWriteAccess('edit goals')) return;
   el=el || (event && event.target);
   if(!el) return;
   const raw=String(el.value||'').trim();
@@ -1774,6 +1840,7 @@ function renderDataGenderBulkBar(count,ret){
   </div>`;
 }
 async function bulkSetGender(value){
+  if(!requireWriteAccess('edit gender')) return;
   const rows=_dataPaneVisibleRows||[];
   if(!rows.length){ toast('No rows to update.'); return; }
   const next=normalizeGender(value);
@@ -1835,9 +1902,10 @@ function renderStore(items,visR){
     {key:'lat',w:'100px',type:'number',ph:'Lat'},
     {key:'lng',w:'100px',type:'number',ph:'Lng'}
   ];
+  const canWrite=currentUserCanWrite();
   let h='<div class="store-view">';
   h+=renderSingleRetailerPicker(visR,activeRet);
-  h+='<div class="store-toolbar"><span style="color:var(--text-muted);font-size:0.78rem">'+doors.length+' door'+(doors.length===1?'':'s')+' for '+esc(activeRet)+' — edits save on blur.</span></div>';
+  h+='<div class="store-toolbar"><span style="color:var(--text-muted);font-size:0.78rem">'+doors.length+' door'+(doors.length===1?'':'s')+' for '+esc(activeRet)+(canWrite?' — edits save on blur.':' — view only.')+'</span></div>';
   h+='<table class="compact-table store-table"><thead><tr><th>Retailer</th>';
   fields.forEach(f=>{ h+=`<th>${esc(f.label || (f.key.charAt(0).toUpperCase()+f.key.slice(1)))}</th>`; });
   h+='<th>ISS</th><th>3C</th><th></th></tr></thead><tbody>';
@@ -1846,6 +1914,10 @@ function renderStore(items,visR){
     const row=fields.map(f=>{
       const val=d[f.key]==null?'':d[f.key];
       const attr=callAttr('updateStoreDoorField',ret,String(d.doorNumber),f.key);
+      if(!canWrite){
+        if(f.type==='select' && f.key==='visitCadence') return `<td>${esc(cadenceLabel(val))}</td>`;
+        return `<td>${esc(String(val))}</td>`;
+      }
       if(f.key==='tier'){
         const brandSummary=getStoreBrandSummary(ret,d.doorNumber);
         const markerLabel=d.retired
@@ -1866,7 +1938,7 @@ function renderStore(items,visR){
     }).join('');
     const issAttr=callAttr('updateStoreDoorField',ret,String(d.doorNumber),'iss');
     const threeCAttr=callAttr('updateStoreDoorField',ret,String(d.doorNumber),'three_c');
-    h+=`<tr class="${d.retired?'store-row-retired':''}" data-store-key="${esc(ret+'|'+d.doorNumber)}"><th class="rh">${esc(ret)}</th>${row}<td class="data-checkbox-cell"><input type="checkbox" ${normalizeBoolean(d.iss)?'checked':''} aria-label="ISS for ${esc(ret)} door ${esc(d.doorNumber)}" onchange="${issAttr}"></td><td class="data-checkbox-cell"><input type="checkbox" ${normalizeBoolean(d.three_c)?'checked':''} aria-label="3C for ${esc(ret)} door ${esc(d.doorNumber)}" onchange="${threeCAttr}"></td><td><div class="store-row-actions"><button class="btn btn-sm" type="button" onclick="${callAttr('openEditDoorModal',ret,String(d.doorNumber))}" title="Open detail editor">Edit</button></div></td></tr>`;
+    h+=`<tr class="${d.retired?'store-row-retired':''}" data-store-key="${esc(ret+'|'+d.doorNumber)}"><th class="rh">${esc(ret)}</th>${row}<td class="data-checkbox-cell"><input type="checkbox" ${normalizeBoolean(d.iss)?'checked':''} ${canWrite?'':'disabled'} aria-label="ISS for ${esc(ret)} door ${esc(d.doorNumber)}" onchange="${issAttr}"></td><td class="data-checkbox-cell"><input type="checkbox" ${normalizeBoolean(d.three_c)?'checked':''} ${canWrite?'':'disabled'} aria-label="3C for ${esc(ret)} door ${esc(d.doorNumber)}" onchange="${threeCAttr}"></td><td><div class="store-row-actions">${canWrite?`<button class="btn btn-sm" type="button" onclick="${callAttr('openEditDoorModal',ret,String(d.doorNumber))}" title="Open detail editor">Edit</button>`:''}</div></td></tr>`;
   });
   h+='</tbody></table></div>';
   wrap.innerHTML=h;
@@ -1874,6 +1946,7 @@ function renderStore(items,visR){
 }
 
 async function unretireStoreDoor(ret,doorNumber){
+  if(!requireWriteAccess('unretire doors')) return;
   const norm=normalizeRetailer(ret);
   const door=doorLocations.find(d=>normalizeRetailer(d.retailer)===norm && String(d.doorNumber)===String(doorNumber));
   if(!door){ toast('Door not found.'); return; }
@@ -1906,6 +1979,7 @@ async function unretireStoreDoor(ret,doorNumber){
 }
 
 function updateStoreDoorField(ret,doorNumber,field,el){
+  if(!requireWriteAccess('edit store details')) return;
   el = el || (event && event.target);
   if(!el) return;
   const norm=normalizeRetailer(ret);
@@ -2156,7 +2230,7 @@ function renderDrafts(){
   const wrap=document.getElementById('mainView');
   const drafts=getAllDrafts();
   let h='<div style="padding:16px 0"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><div style="font-family:var(--font-display);font-size:1.1rem;color:var(--draft)">Draft Entries</div>';
-  if(drafts.length) h+=`<button class="btn btn-sm btn-accent" onclick="publishAllDrafts()">Publish All (${drafts.length})</button>`;
+  if(drafts.length && currentUserCanWrite()) h+=`<button class="btn btn-sm btn-accent" onclick="publishAllDrafts()">Publish All (${drafts.length})</button>`;
   h+='</div>';
 
   if(!drafts.length){
@@ -2176,8 +2250,8 @@ function renderDrafts(){
         <td style="font-family:var(--font-mono);font-size:0.62rem;color:var(--text-dim)">${d.date||'—'}</td>
         <td>
           <div style="display:flex;gap:4px">
-            ${d.doorNumber==='TBD'?`<button class="btn btn-sm" onclick="assignDoorToDraft('${esc(d.ret)}','${esc(d.brand)}',${d.idx})">Assign Door</button>`:`<button class="btn btn-sm btn-accent" onclick="publishDraft('${esc(d.ret)}','${esc(d.brand)}',${d.idx})">Publish</button>`}
-            <button class="btn btn-sm" style="color:var(--danger)" onclick="removeDraft('${esc(d.ret)}','${esc(d.brand)}',${d.idx})">✕</button>
+            ${currentUserCanWrite() ? (d.doorNumber==='TBD'?`<button class="btn btn-sm" onclick="assignDoorToDraft('${esc(d.ret)}','${esc(d.brand)}',${d.idx})">Assign Door</button>`:`<button class="btn btn-sm btn-accent" onclick="publishDraft('${esc(d.ret)}','${esc(d.brand)}',${d.idx})">Publish</button>`) : '<span style="color:var(--text-dim);font-size:0.72rem">View only</span>'}
+            ${currentUserCanWrite() ? `<button class="btn btn-sm" style="color:var(--danger)" onclick="removeDraft('${esc(d.ret)}','${esc(d.brand)}',${d.idx})">✕</button>` : ''}
           </div>
         </td>
       </tr>`;
@@ -2189,6 +2263,7 @@ function renderDrafts(){
 }
 
 function publishDraft(ret,brand,idx){
+  if(!requireWriteAccess('publish drafts')) return;
   const ak=k(ret,brand);
   const assigns=doorAssignments[ak];
   if(!assigns||!assigns[idx]) return;
@@ -2216,6 +2291,7 @@ function publishDraft(ret,brand,idx){
 }
 
 function publishAllDrafts(){
+  if(!requireWriteAccess('publish drafts')) return;
   const drafts=getAllDrafts();
   let published=0;
   drafts.forEach(d=>{
@@ -2244,6 +2320,7 @@ function publishAllDrafts(){
 }
 
 async function assignDoorToDraft(ret,brand,idx){
+  if(!requireWriteAccess('assign draft doors')) return;
   const ak=k(ret,brand);
   const assigns=doorAssignments[ak];
   if(!assigns||!assigns[idx]) return;
@@ -2276,6 +2353,7 @@ async function assignDoorToDraft(ret,brand,idx){
 }
 
 function removeDraft(ret,brand,idx){
+  if(!requireWriteAccess('remove drafts')) return;
   const ak=k(ret,brand);
   const assigns=doorAssignments[ak];
   if(!assigns||!assigns[idx]) return;
@@ -2558,6 +2636,7 @@ function isOrphanDoor(d){
 }
 
 async function deleteOrphanDoor(ret,unassignedIdx){
+  if(!requireWriteAccess('delete incomplete doors')) return;
   if(!_pendingDrawerUnassigned){ toast('Drawer is no longer open.'); return; }
   const target=_pendingDrawerUnassigned.unassignedDoors[unassignedIdx];
   if(!target){ toast('Door not found.'); return; }
@@ -2757,6 +2836,7 @@ function closeDoorDetail(){
    doors with placeholder names / missing coords don't break the experience. */
 let _editDoorTarget=null;
 function openEditDoorModal(ret,doorNumber){
+  if(!requireWriteAccess('edit door details')) return;
   const norm=normalizeRetailer(ret);
   const d=doorLocations.find(x=>normalizeRetailer(x.retailer)===norm && String(x.doorNumber)===String(doorNumber));
   if(!d){ toast('Door not found.'); return; }
@@ -2780,6 +2860,7 @@ function closeEditDoorModal(){
   document.getElementById('mEditDoor').classList.remove('open');
 }
 function saveEditDoor(){
+  if(!requireWriteAccess('edit door details')) return;
   if(!_editDoorTarget) return;
   const {ret, doorNumber}=_editDoorTarget;
   const d=doorLocations.find(x=>normalizeRetailer(x.retailer)===ret && String(x.doorNumber)===String(doorNumber));
@@ -3663,6 +3744,7 @@ function syncAssignmentFromDataKey(ret,doorNumber,brand){
   upsertAssignment(ret,brand,doorNumber,normalizeStatus(state.status),state.note||'');
 }
 function updateDataKeyField(ret,doorNumber,brand,field,value,el?){
+  if(!requireWriteAccess('edit details')) return;
   if(!isPhysicalDoorNumber(doorNumber)){
     toast('This row has no door number and was removed from door tracking.');
     removeInvalidDoorRecords();
@@ -3884,11 +3966,13 @@ function openStoreDrawer(ret,brand){
 }
 
 function publishFromDrawer(ret,brand,idx){
+  if(!requireWriteAccess('publish drafts')) return;
   publishDraft(ret,brand,idx);
   openStoreDrawer(ret,brand);
 }
 
 function saveDrawerAssignmentNote(ret,brand,doorNumber,idx,value,el,commitHistory){
+  if(!requireWriteAccess('edit notes')) return;
   const ak=k(ret,brand);
   const assigns=doorAssignments[ak]||[];
   const a=assigns[idx];
@@ -4027,6 +4111,7 @@ function collectDrawerPendingAdds(){
   updateDrawerCommitState();
 }
 function commitDrawerChanges(ret, brand){
+  if(!requireWriteAccess('commit drawer changes')) return;
   const addPicks = drawerPendingAdds.slice();
   const removePicks = drawerPendingRemoves.slice();
   if(!addPicks.length && !removePicks.length){ toast('Select at least one change.'); return; }
@@ -4268,9 +4353,10 @@ function updateDrawerSelectionButtons(){
 
 
 
-function saveStoreNote(key,val){if(!window._storeNotes) window._storeNotes={};window._storeNotes[key]=val;}
+function saveStoreNote(key,val){if(!requireWriteAccess('edit notes')) return;if(!window._storeNotes) window._storeNotes={};window._storeNotes[key]=val;queueAutosave();}
 
 function removeAssignment(ret,brand,idx){
+  if(!requireWriteAccess('remove assignments')) return;
   const ak=k(ret,brand);
   const assigns=doorAssignments[ak];
   if(!assigns||!assigns[idx]) return;
@@ -4313,6 +4399,7 @@ function setEditMode(mode){
   if(removeBtn) removeBtn.classList.toggle('active', mode==='remove');
 }
 function openEditModal(r,b){
+  if(!requireWriteAccess('edit assignments')) return;
   editT={r,b};
   const confirmed=getConfirmedCount(r,b);
   const legacy=getLegacyCount(r,b);
@@ -4352,6 +4439,7 @@ function openEditModal(r,b){
 }
 function closeEdit(){document.getElementById('ovEdit').classList.remove('open');document.getElementById('mEdit').classList.remove('open');editT=null;}
 function saveEdit(){
+  if(!requireWriteAccess('edit assignments')) return;
   if(!editT)return;
   const {r,b}=editT;
   const user=currentUserName();
@@ -4388,9 +4476,10 @@ function saveEdit(){
 }
 
 let closeT=null;
-function openCloseModal(r,b){closeT={r,b};document.getElementById('closeDesc').textContent=`Mark ${r} × ${b} as closed`;document.getElementById('closeDate').value=new Date().toISOString().slice(0,10);document.getElementById('closeReason').value='';document.getElementById('ovClose').classList.add('open');document.getElementById('mClose').classList.add('open');}
+function openCloseModal(r,b){if(!requireWriteAccess('close assignments')) return;closeT={r,b};document.getElementById('closeDesc').textContent=`Mark ${r} × ${b} as closed`;document.getElementById('closeDate').value=new Date().toISOString().slice(0,10);document.getElementById('closeReason').value='';document.getElementById('ovClose').classList.add('open');document.getElementById('mClose').classList.add('open');}
 function closeCM(){document.getElementById('ovClose').classList.remove('open');document.getElementById('mClose').classList.remove('open');closeT=null;}
 function confirmClose(){
+  if(!requireWriteAccess('close assignments')) return;
   if(!closeT)return;const{r,b}=closeT;
   let d=matrixData.find(x=>x.brand===b);if(!d){closeCM();return;}
   const ov=d[r]||0;d[r]=0;
@@ -4424,6 +4513,7 @@ function toggleSelectAll(selector, checked){
 }
 
 async function openNewBrandPrompt(){
+  if(!requireWriteAccess('add brands')) return;
   const rawCode=window.fashionPrompt
     ? await window.fashionPrompt('Enter new brand code, for example CH.', { title:'New Brand Code', confirmLabel:'Next' })
     : prompt('Enter new brand code (for example CH):');
@@ -4457,6 +4547,7 @@ function refreshModifyRetailerSelect(selected?){
 }
 
 async function openNewRetailerPrompt(){
+  if(!requireWriteAccess('add retailers')) return;
   const raw=window.fashionPrompt
     ? await window.fashionPrompt('Enter retailer name.', { title:'New Retailer', confirmLabel:'Add' })
     : prompt('Enter retailer name:');
@@ -4472,6 +4563,7 @@ async function openNewRetailerPrompt(){
 }
 
 async function openNewDoorPrompt(){
+  if(!requireWriteAccess('add doors')) return;
   const ret=document.getElementById('aRet').value;
   if(!ret){ toast('Select a retailer first.'); return; }
   const doorRaw=((window.fashionPrompt
@@ -4695,6 +4787,7 @@ function populateAddDoors(){
 }
 
 async function addEntry(){
+  if(!requireWriteAccess('modify doors')) return;
   if(addMode==='delete_door'){ await deleteDoorFromModify(); return; }
   if(addMode==='delete_brand'){ await deleteBrandFromModify(); return; }
   const ret=document.getElementById('aRet').value;
@@ -4765,6 +4858,7 @@ async function addEntry(){
 }
 
 async function deleteDoorFromModify(){
+  if(!requireWriteAccess('retire doors')) return;
   const ret=document.getElementById('aRet').value;
   const doorVal=document.getElementById('delDoor').value;
   const note=document.getElementById('aNote').value.trim();
@@ -4833,6 +4927,7 @@ async function deleteDoorFromModify(){
 /* Remove a brand from one retailer or, when explicitly selected, every
    retailer. The brand itself stays in the catalog for future reassignment. */
 async function deleteBrandFromModify(){
+  if(!requireWriteAccess('delete brands')) return;
   const ret=document.getElementById('aRet').value;
   const brand=document.getElementById('delBrand') ? document.getElementById('delBrand').value : '';
   const removeEverywhere=!!document.getElementById('deleteBrandAllRetailers')?.checked;
@@ -5008,6 +5103,7 @@ function makeSearchable(select){
 }
 
 function openAddModal(){
+  if(!requireWriteAccess('modify doors')) return;
   refreshModifyRetailerSelect();
   const bel=document.getElementById('aBrand');
   bel.innerHTML='<option value="">— Select brand —</option>';
@@ -5092,7 +5188,7 @@ function populateInfoRetailerCoverage(){
   }).join('');
 }
 
-function openImportModal(){document.getElementById('ovImport').classList.add('open');document.getElementById('mImport').classList.add('open');}
+function openImportModal(){if(!requireWriteAccess('import data')) return;document.getElementById('ovImport').classList.add('open');document.getElementById('mImport').classList.add('open');}
 function closeImport(){document.getElementById('ovImport').classList.remove('open');document.getElementById('mImport').classList.remove('open');}
 function closeHeaderMenus(){
   document.querySelectorAll('.header-menu.open').forEach(menu=>{
@@ -5325,6 +5421,7 @@ function finishImport(){
   queueAutosave();
 }
 function processImp(file){
+  if(!requireWriteAccess('import data')) return;
   if(!isSheetJsReady()) return;
   const reader=new FileReader();
   reader.onload=function(e){
@@ -5341,6 +5438,7 @@ function processImp(file){
 }
 
 function processDoorImp(file){
+  if(!requireWriteAccess('import data')) return;
   if(!isSheetJsReady()) return;
   const reader=new FileReader();
   reader.onload=function(e){
@@ -5371,6 +5469,7 @@ function downloadJSON(){
   toast('JSON saved');
 }
 function loadJSON(e){
+  if(!requireWriteAccess('load JSON')){ if(e && e.target) e.target.value=''; return; }
   const f=e.target.files[0];if(!f)return;
   const reader=new FileReader();
   reader.onload=function(ev){
@@ -5802,6 +5901,7 @@ function toggleHistoryFilter(type){
 }
 
 function revertHistoryEntry(key,idx){
+  if(!requireWriteAccess('revert history')) return;
   const entries=(trackerHistory||{})[key]||[];
   const entry=entries[idx];
   if(!entry){ toast('Entry not found.'); return; }
@@ -5846,6 +5946,7 @@ function closeSnapshotsModal(){
   document.getElementById('mSnap').classList.remove('open');
 }
 function createManualSnapshot(){
+  if(!requireWriteAccess('create restore points')) return;
   const label=(document.getElementById('snapLabel').value||'').trim() || 'Snapshot';
   createRestorePoint(label,false).then(()=>{
     document.getElementById('snapLabel').value='';
@@ -5952,13 +6053,13 @@ function loadSession(){
     /* Trust the live roster's tenant — if an admin rotates a user to a
        different tenant, the user picks it up on their next reload rather
        than holding on to the tenant cached in their localStorage. */
-    return { username:p.username, name:rosterEntry.name, tenant:rosterEntry.tenant || LEGACY_TENANT };
+    return { username:p.username, name:rosterEntry.name, tenant:rosterEntry.tenant || LEGACY_TENANT, access:normalizeAccessLevel(rosterEntry.access || rosterEntry.role) };
   }catch(e){ return null; }
 }
 function saveSession(){
   if(!currentUser) return;
   if(currentUser.authProvider==='supabase') return;
-  try{ localStorage.setItem(SESSION_KEY, JSON.stringify({username:currentUser.username, name:currentUser.name, tenant:currentUser.tenant, isGuest:!!currentUser.isGuest, loginAt:new Date().toISOString()})); }catch(e){}
+  try{ localStorage.setItem(SESSION_KEY, JSON.stringify({username:currentUser.username, name:currentUser.name, tenant:currentUser.tenant, access:currentAccessLevel(), isGuest:!!currentUser.isGuest, loginAt:new Date().toISOString()})); }catch(e){}
 }
 function clearSession(){ try{ localStorage.removeItem(SESSION_KEY); }catch(e){} }
 
@@ -5966,12 +6067,20 @@ async function getSupabaseRosterUser(email){
   const client=getSupabaseClient();
   if(!client) return null;
   const normalized=normalizeEmail(email);
-  const {data,error}=await client.from('door_tracker_allowed_users')
-    .select('email,display_name,tenant')
+  let {data,error}=await client.from('door_tracker_allowed_users')
+    .select('email,display_name,tenant,access_level')
     .eq('email',normalized)
     .maybeSingle();
+  if(error && String(error.message||'').toLowerCase().includes('access_level')){
+    const fallback=await client.from('door_tracker_allowed_users')
+      .select('email,display_name,tenant')
+      .eq('email',normalized)
+      .maybeSingle();
+    data=fallback.data;
+    error=fallback.error;
+  }
   if(error) throw error;
-  return data ? { username:data.email, name:data.display_name || data.email, tenant:data.tenant || LEGACY_TENANT, authProvider:'supabase' } : null;
+  return data ? { username:data.email, name:data.display_name || data.email, tenant:data.tenant || LEGACY_TENANT, access:normalizeAccessLevel(data.access_level), authProvider:'supabase' } : null;
 }
 async function loadSupabaseSession(){
   const client=getSupabaseClient();
@@ -6006,8 +6115,9 @@ function updateUserChip(){
     chip.style.display='inline-flex';
     document.getElementById('userChipName').textContent=currentUser.name;
     chip.classList.toggle('guest', !!currentUser.isGuest);
+    chip.classList.toggle('view-only', !currentUserCanWrite());
     const label=chip.querySelector('.signed-as');
-    if(label) label.textContent=currentUser.isGuest ? 'Guest preview' : 'Signed in as';
+    if(label) label.textContent=currentUser.isGuest ? 'Guest preview' : (currentUserCanWrite() ? 'Signed in as' : 'View only');
   }else{
     chip.style.display='none';
   }
@@ -6023,6 +6133,7 @@ async function enterGuestMode(){
   document.getElementById('loginError').style.display='none';
   hideLoginModal();
   updateUserChip();
+  applyAccessMode();
   bootApp();
 }
 
@@ -6052,6 +6163,7 @@ async function handleLogin(){
       document.getElementById('loginPass').value='';
       hideLoginModal();
       updateUserChip();
+      applyAccessMode();
       bootApp();
       return;
     }
@@ -6060,11 +6172,12 @@ async function handleLogin(){
     const inputHash=await sha256Hex(password);
     if(inputHash!==user.hash){ errEl.textContent='Wrong password.'; errEl.style.display='block'; btn.disabled=false; return; }
     window._doorTrackerBlankGuest=false;
-    currentUser={ username, name:user.name, tenant:user.tenant || LEGACY_TENANT };
+    currentUser={ username, name:user.name, tenant:user.tenant || LEGACY_TENANT, access:normalizeAccessLevel(user.access || user.role) };
     saveSession();
     document.getElementById('loginPass').value='';
     hideLoginModal();
     updateUserChip();
+    applyAccessMode();
     bootApp();
   }catch(e){
     errEl.textContent='Sign-in failed: '+(e.message||e);
@@ -6085,6 +6198,7 @@ async function signOut(){
   currentUser=null;
   _appBooted=false;
   updateUserChip();
+  applyAccessMode();
   const u=document.getElementById('loginUser'); if(u) u.value='';
   const p=document.getElementById('loginPass'); if(p) p.value='';
   const errEl=document.getElementById('loginError'); if(errEl) errEl.style.display='none';
@@ -6115,7 +6229,8 @@ function bootApp(){
     restoreResearchClusterState();
     restoreMarketLayerState();
     setMode(savedMode==='map'?'map':'data');
-    persistAutoState();
+    if(currentUserCanWrite()) persistAutoState();
+    else applyAccessMode();
     scheduleAutoSnapshots();
     (window as any).__dtLoaderHide?.();
   });
@@ -6182,6 +6297,7 @@ function applyDefaultDSBrandFilter(){
   if(stored){
     currentUser=stored;
     updateUserChip();
+    applyAccessMode();
     bootApp();
   }else{
     showLoginModal();
