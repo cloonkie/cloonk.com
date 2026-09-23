@@ -4,6 +4,7 @@
    Rendering : pdf.js   (ESM import)
    Editing   : pdf-lib  (global PDFLib)
    Zipping   : JSZip     (global JSZip)
+   Office    : convert/*.js, loaded on demand
    Nothing leaves the browser.
    ============================================================ */
 
@@ -19,9 +20,65 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
 const overlay = $('#overlay');
 const overlayMsg = $('#overlay-msg');
+const liveRegion = $('#live');
 let overlayDepth = 0;
-function busy(msg = 'Working…') { overlayDepth++; overlayMsg.textContent = msg; overlay.hidden = false; }
-function done() { overlayDepth = Math.max(0, overlayDepth - 1); if (!overlayDepth) overlay.hidden = true; }
+let lastFocused = null;
+
+/* Screen-reader announcements. Progress can tick several times a second, so
+   only milestones are announced unless a call asks to be heard now. */
+let announcedAt = 0;
+function announce(msg, now = false) {
+  const t = performance.now();
+  if (!now && t - announcedAt < 2000) return;
+  announcedAt = t;
+  liveRegion.textContent = msg;
+}
+/* visible progress + a throttled announcement */
+function progress(msg) { overlayMsg.textContent = msg; announce(msg); }
+
+function busy(msg = 'Working…', cancellable = false) {
+  const first = !overlayDepth;
+  if (first) {
+    // hold the rest of the page inert: the overlay stops the mouse, not the keyboard
+    lastFocused = document.activeElement;
+    pageChrome().forEach(el => { el.inert = true; });
+  }
+  overlayDepth++;
+  overlayMsg.textContent = msg;
+  overlay.hidden = false;
+  overlay.setAttribute('aria-hidden', 'false');
+  if (first) {
+    cancelBtn.hidden = !cancellable;
+    cancelBtn.disabled = false;
+    if (cancellable) cancelBtn.focus();     // focus only lands once the overlay is shown
+  }
+  announce(msg, true);
+}
+function done() {
+  overlayDepth = Math.max(0, overlayDepth - 1);
+  if (overlayDepth) return;
+  overlay.hidden = true;
+  overlay.setAttribute('aria-hidden', 'true');
+  cancelBtn.hidden = true;
+  pageChrome().forEach(el => { el.inert = false; });
+  // next frame: the control that started the job may still be disabled this tick
+  const back = lastFocused;
+  lastFocused = null;
+  requestAnimationFrame(() => { if (back?.isConnected && !back.disabled) back.focus(); });
+}
+
+/* everything except the overlay is frozen while a job runs, so no stray Tab
+   can reach the footer link and navigate away mid-conversion */
+const pageChrome = () => $$('body > *').filter(el => el !== overlay && el.id !== 'toast' && el.id !== 'live');
+
+const cancelBtn = $('#cancel-job');
+cancelBtn.addEventListener('click', () => {
+  currentJob?.abort();
+  cancelBtn.disabled = true;
+  overlayMsg.textContent = 'Cancelling…';
+  announce('Cancelling…', true);
+  setTimeout(() => { cancelBtn.disabled = false; }, 1500);
+});
 
 const toastEl = $('#toast');
 let toastTimer;
@@ -59,11 +116,22 @@ function baseName(name = 'document.pdf') {
   return name.replace(/\.[^.]+$/, '');
 }
 
-async function wrap(msg, fn) {
-  busy(msg);
-  try { return await fn(); }
-  catch (e) { console.error(e); toast(e.message || 'Something went wrong', true); }
-  finally { done(); }
+let jobRunning = false;
+let currentJob = null;
+async function wrap(msg, fn, { cancellable = false } = {}) {
+  if (jobRunning) return;                 // one job at a time — repeat presses would run it twice
+  jobRunning = true;
+  currentJob = cancellable ? new AbortController() : null;
+  busy(msg, cancellable);
+  try { return await fn(currentJob?.signal); }
+  catch (e) {
+    if (e?.name === 'Cancelled' || e?.name === 'AbortError') toast('Cancelled');
+    else { console.error(e); toast(e.message || 'Something went wrong', true); }
+  } finally {
+    done();
+    jobRunning = false;
+    currentJob = null;
+  }
 }
 
 /* ── theme toggle ─────────────────────────────────────────── */
@@ -79,7 +147,12 @@ $('#theme-toggle').addEventListener('click', () => {
 const railBtns = $$('.rail-btn');
 const panels = $$('.panel');
 function showTool(tool) {
-  railBtns.forEach(b => b.classList.toggle('active', b.dataset.tool === tool));
+  railBtns.forEach(b => {
+    const on = b.dataset.tool === tool;
+    b.classList.toggle('active', on);
+    if (on) b.setAttribute('aria-current', 'true');
+    else b.removeAttribute('aria-current');
+  });
   panels.forEach(p => p.classList.toggle('active', p.dataset.panel === tool));
 }
 railBtns.forEach(b => b.addEventListener('click', () => showTool(b.dataset.tool)));
@@ -402,7 +475,7 @@ function renderMergeList() {
     card.className = 'file-card'; card.draggable = true; card.dataset.idx = i;
     card.innerHTML =
       `<span class="fc-index">${i + 1}</span>` +
-      `<button class="fc-remove" title="Remove">✕</button>` +
+      `<button class="fc-remove" title="Remove" aria-label="Remove ${it.file.name}">✕</button>` +
       (it.kind === 'img'
         ? `<img class="thumb-img" src="${it.thumb}" alt="">`
         : `<div class="fc-icon">📄</div>`) +
@@ -592,7 +665,7 @@ $('#compress-run').addEventListener('click', () => wrap('Compressing…', async 
   const doc = await loadPdfjs(compressState.bytes);
   const out = await PDFDocument.create();
   for (let i = 1; i <= doc.numPages; i++) {
-    overlayMsg.textContent = `Compressing page ${i} / ${doc.numPages}…`;
+    progress(`Compressing page ${i} / ${doc.numPages}…`);
     const page = await doc.getPage(i);
     const ptVp = page.getViewport({ scale: 1 });           // points (72dpi)
     const canvas = await renderPageToCanvas(page, scale);
@@ -745,7 +818,7 @@ function renderI2p() {
     card.className = 'file-card'; card.draggable = true; card.dataset.idx = i;
     card.innerHTML =
       `<span class="fc-index">${i + 1}</span>` +
-      `<button class="fc-remove">✕</button>` +
+      `<button class="fc-remove" title="Remove" aria-label="Remove ${it.file.name}">✕</button>` +
       `<img class="thumb-img" src="${it.thumb}" alt="">` +
       `<div class="fc-name">${it.file.name}</div>`;
     card.querySelector('.fc-remove').addEventListener('click', (e) => {
@@ -796,7 +869,7 @@ $('#p2i-run').addEventListener('click', () => wrap('Rendering…', async () => {
   const doc = await loadPdfjs(p2iState.bytes);
   const zip = new JSZip();
   for (let i = 1; i <= doc.numPages; i++) {
-    overlayMsg.textContent = `Rendering page ${i} / ${doc.numPages}…`;
+    progress(`Rendering page ${i} / ${doc.numPages}…`);
     const page = await doc.getPage(i);
     const canvas = await renderPageToCanvas(page, scale);
     const blob = await canvasToBlob(canvas, type, 0.92);
@@ -916,12 +989,132 @@ function compressImage(file, type, quality, maxW) {
 }
 
 /* ============================================================
+   12. OFFICE  (PDF → Word / PowerPoint, Word / PowerPoint → PDF)
+   The converters are large, so their modules load on first use.
+   ============================================================ */
+const isDocx = (f) => /\.docx$/i.test(f.name) || f.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const isPptx = (f) => /\.pptx$/i.test(f.name) || f.type === 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+const LEGACY_OFFICE = /\.(doc|dot|rtf|odt|ppt|pps|pot|odp)$/i;
+/* point people at the tool that does take the file they dropped */
+const fileKind = (f) => (isPdf(f) ? 'a PDF' : isDocx(f) ? 'a Word document' : isPptx(f) ? 'a PowerPoint file' : null);
+const toolFor = (f) => (isPdf(f) ? 'PDF → Word or PDF → PowerPoint' : isDocx(f) ? 'Word → PDF' : isPptx(f) ? 'PowerPoint → PDF' : null);
+
+function showResult(el, summary, notes) {
+  const head = document.createElement('div');
+  head.textContent = summary;
+  el.replaceChildren(head);
+  if (notes.length) {
+    const list = document.createElement('ul');
+    list.className = 'result-notes';
+    for (const note of notes) {
+      const li = document.createElement('li');
+      li.textContent = note;
+      list.append(li);
+    }
+    el.append(list);
+  }
+  el.hidden = false;
+}
+
+function officeTool({ id, tool, accept, expects, describe, convert }) {
+  const state = { file: null, bytes: null };
+  const load = (file) => wrap('Reading…', async () => {
+    if (!accept(file)) {
+      const kind = fileKind(file), where = toolFor(file);
+      toast(LEGACY_OFFICE.test(file.name)
+        ? `Older ${file.name.split('.').pop().toUpperCase()} files aren't supported — re-save it as ${expects} first`
+        : kind && where ? `That's ${kind} — use ${where}`
+          : `Expected ${expects}`, true);
+      return;
+    }
+    state.file = file;
+    state.bytes = new Uint8Array(await readAsArrayBuffer(file));
+    $(`#${id}-info`).textContent = await describe(state);
+    $(`#${id}-config`).hidden = false;
+    $(`#${id}-result`).hidden = true;
+  });
+  // take anything here: load() explains what the file is and which tool wants it
+  wireDrop({ zone: `#${id}-drop`, input: `#${id}-file`, browse: `#${id}-browse`, onFiles: (f) => load(f[0]) });
+  const runBtn = $(`#${id}-run`);
+  runBtn.addEventListener('click', async () => {
+    if (runBtn.disabled) return;
+    runBtn.disabled = true;
+    $(`#${id}-result`).hidden = true;      // a failed run must not leave the last success on screen
+    try {
+      await wrap('Loading converter…', async (signal) => {
+        const started = performance.now();
+        const out = await convert(state, progress, signal);
+        download(out.blob, out.name);
+        const secs = ((performance.now() - started) / 1000).toFixed(1);
+        showResult($(`#${id}-result`), `${out.name} · ${fmtBytes(out.blob.size)} · ${secs}s`, out.notes);
+        toast('Converted');
+        announce(`${out.name} downloaded, ${fmtBytes(out.blob.size)}.` +
+          (out.notes.length ? ` ${out.notes.length} note${out.notes.length > 1 ? 's' : ''}: ${out.notes.join(' ')}` : ''), true);
+      }, { cancellable: true });
+    } finally {
+      runBtn.disabled = false;
+    }
+  });
+  return { tool, load };
+}
+
+const describePdf = async ({ file, bytes }) => {
+  const doc = await loadPdfjs(bytes);
+  const n = doc.numPages;
+  doc.destroy();
+  return `${file.name} · ${n} page${n > 1 ? 's' : ''} · ${fmtBytes(file.size)}`;
+};
+const describeFile = async ({ file }) => `${file.name} · ${fmtBytes(file.size)}`;
+const checked = (name) => $(`input[name="${name}"]:checked`).value;
+
+const officeTools = [
+  officeTool({
+    id: 'p2w', tool: 'pdf2word', accept: isPdf, expects: 'a PDF', describe: describePdf,
+    convert: async ({ file, bytes }, onProgress, signal) => {
+      const { pdfToDocx } = await import('./convert/pdf-to-office.js');
+      const { blob, notes } = await pdfToDocx(bytes, { mode: checked('p2w-mode'), quality: +$('#p2w-quality').value, onProgress, signal });
+      return { blob, notes, name: baseName(file.name) + '.docx' };
+    },
+  }),
+  officeTool({
+    id: 'p2p', tool: 'pdf2ppt', accept: isPdf, expects: 'a PDF', describe: describePdf,
+    convert: async ({ file, bytes }, onProgress, signal) => {
+      const { pdfToPptx } = await import('./convert/pdf-to-office.js');
+      const { blob, notes } = await pdfToPptx(bytes, { mode: checked('p2p-mode'), quality: +$('#p2p-quality').value, onProgress, signal });
+      return { blob, notes, name: baseName(file.name) + '.pptx' };
+    },
+  }),
+  officeTool({
+    id: 'w2p', tool: 'word2pdf', accept: isDocx, expects: 'a .docx', describe: describeFile,
+    convert: async ({ file, bytes }, onProgress, signal) => {
+      const { docxToPdf } = await import('./convert/docx-to-pdf.js');
+      const out = await docxToPdf(bytes, { onProgress, signal });
+      return { blob: new Blob([out.bytes], { type: 'application/pdf' }), notes: out.notes, name: baseName(file.name) + '.pdf' };
+    },
+  }),
+  officeTool({
+    id: 'pp2p', tool: 'ppt2pdf', accept: isPptx, expects: 'a .pptx', describe: describeFile,
+    convert: async ({ file, bytes }, onProgress, signal) => {
+      const { pptxToPdf } = await import('./convert/pptx-to-pdf.js');
+      const out = await pptxToPdf(bytes, { onProgress, signal });
+      return { blob: new Blob([out.bytes], { type: 'application/pdf' }), notes: out.notes, name: baseName(file.name) + '.pdf' };
+    },
+  }),
+];
+
+/* ============================================================
    Header "Open files" — route to the right tool by type
    ============================================================ */
 $('#open-files-btn').addEventListener('click', () => $('#global-file').click());
 $('#global-file').addEventListener('change', (e) => {
   const files = [...e.target.files]; e.target.value = '';
   if (!files.length) return;
+  const office = files.find(f => isDocx(f) || isPptx(f));
+  if (office) {
+    const target = officeTools.find(t => t.tool === (isDocx(office) ? 'word2pdf' : 'ppt2pdf'));
+    showTool(target.tool); target.load(office);
+    return;
+  }
   const pdfs = files.filter(isPdf), imgs = files.filter(isImg);
   if (pdfs.length === 1 && !imgs.length) { showTool('organize'); openOrganize(pdfs[0]); }
   else if (pdfs.length > 1 && !imgs.length) { showTool('merge'); addMergeFiles(pdfs); }
