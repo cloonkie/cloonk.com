@@ -13,7 +13,6 @@ This namespace is separate from `/work/`:
 | Route | Purpose |
 | --- | --- |
 | [`/projects/`](./) | Playground and project collection landing page. |
-| [`/projects/nyc-hiv-msm/`](nyc-hiv-msm/) | Status Check: interactive explorer of HIV among NYC men who have sex with men. |
 | [`/projects/nyc-soundhood/`](nyc-soundhood/) | Spotify taste-to-neighborhood matching application. |
 | [`/projects/pdf-studio/`](pdf-studio/) | Local PDF and image editing toolkit. |
 | [`/projects/fashion/`](fashion/) | Browser-based fashion merchandising toolbox. |

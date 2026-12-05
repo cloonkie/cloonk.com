@@ -21,7 +21,7 @@
      Only projects that actually live as a folder under /projects/ —
      i.e. those whose `live` URL points inside this directory. */
   var data = window.PROJECTS.filter(function (p) {
-    return p && p.live && p.live.indexOf('/projects/') !== -1;
+    return p && !p.hidden && p.live && p.live.indexOf('/projects/') !== -1;
   });
   if (!data.length) return;
 

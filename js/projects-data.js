@@ -8,6 +8,7 @@ window.PROJECTS = [
   {
     "num": "36",
     "id": "nyc-hiv-msm",
+    "hidden": true,
     "title": "Status Check",
     "short": "HIV among NYC gay and bi men: fewer diagnoses, same gaps.",
     "desc": "New HIV diagnoses among men who have sex with men (MSM) in New York City fell from 1,030 in 2019 to 803 in 2024, and 81% of people with HIV in the city are virally suppressed. The citywide story reads like a success. The breakdowns don't: Black and Latino men are 81% of new MSM diagnoses, Black and Latino MSM aged 20 to 39 alone are 65%, and viral suppression among Black MSM with HIV trails white MSM by twelve points.\n\nStatus Check is an interactive explorer of the Health Department's HIV surveillance data for MSM. NYC Open Data publishes no MSM-specific figures, so every number was transcribed from the Health Department's annual PDF reports into tidy CSVs, then joined with neighborhood data from the Open Data HIV/AIDS Annual Report. Six D3 views let readers break diagnoses down by race, age, borough, neighborhood poverty and birthplace, and compare care outcomes against the all-MSM baseline.",

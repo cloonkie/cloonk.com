@@ -48,14 +48,6 @@
     <priority>0.7</priority>
   </url>
 
-  <!-- Status Check (NYC HIV among MSM) -->
-  <url>
-    <loc>https://cloonk.com/projects/nyc-hiv-msm/</loc>
-    <lastmod>2026-12-05</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-
   <!-- NYC Soundhood -->
   <url>
     <loc>https://cloonk.com/projects/nyc-soundhood/</loc>
@@ -138,12 +130,6 @@
   <url>
     <loc>https://cloonk.com/work/darkroom/</loc>
     <lastmod>2026-06-16</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://cloonk.com/work/nyc-hiv-msm/</loc>
-    <lastmod>2026-12-05</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>

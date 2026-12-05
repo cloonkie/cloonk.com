@@ -12,6 +12,10 @@
 
   if (!grid || !window.PROJECTS) return;
 
+  // Projects flagged `hidden: true` in projects-data.js stay out of the grid
+  // (work in progress); their pages still resolve by direct URL.
+  const PROJECTS = window.PROJECTS.filter(p => !p.hidden);
+
   const PER_PAGE = 9;
   const FALLBACK_IMG = 'https://pub-9c199549e11948eb8b255ae7436c1cb5.r2.dev/assests/images/projects%20no%20img.png';
 
@@ -24,7 +28,7 @@
     'pdf-studio',
     'fashion-toolbox',
   ];
-  const portfolioOrder = window.PROJECTS
+  const portfolioOrder = PROJECTS
     .map(p => p.id)
     .filter(id => !DEPRIORITIZED_IDS.includes(id));
   const eyewearDbIndex = portfolioOrder.indexOf('eyewear-db');
@@ -46,7 +50,7 @@
   let filtered    = [];
 
   /* ── Build all cards once ── */
-  window.PROJECTS.forEach(p => {
+  PROJECTS.forEach(p => {
     const imgSrc = p.img || FALLBACK_IMG;
     const card = document.createElement('article');
     card.className = 'wk-card';
@@ -80,7 +84,7 @@
   const allCards = Array.from(grid.querySelectorAll('.wk-card'));
 
   /* ── Dynamically build Type filter from data ── */
-  const typeValues = [...new Set(window.PROJECTS.map(p => p.type).filter(Boolean))].sort();
+  const typeValues = [...new Set(PROJECTS.map(p => p.type).filter(Boolean))].sort();
   const typeGroup  = document.getElementById('filter-type');
   if (typeGroup) {
     /* All pill */
@@ -286,7 +290,7 @@
     } else if (activeSort === 'year-asc') {
       filtered.sort((a, b) => Number(a.dataset.year) - Number(b.dataset.year));
     } else {
-      const order = window.PROJECTS.map(p => p.id);
+      const order = PROJECTS.map(p => p.id);
       filtered.sort((a, b) => order.indexOf(a.dataset.id) - order.indexOf(b.dataset.id));
     }
 
