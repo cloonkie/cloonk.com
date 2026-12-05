@@ -458,7 +458,8 @@
         + '</article>';
     }).join('');
 
-    return '<div class="findings">' + findingItems + '</div>';
+    return '<div class="findings">' + findingItems + '</div>'
+      + '<p class="detail-scroll-hint" hidden>Drag to scroll</p>';
   }
 
   /* ── Stat moment (full-bleed editorial break) ── */
@@ -548,7 +549,7 @@
             + '</div>';
         }).join('')
       + '</div>'
-      + '<p class="detail-gallery__drag-hint">Drag to scroll</p>'
+      + '<p class="detail-scroll-hint" hidden>Drag to scroll</p>'
     : '';
 
   /* ── Takeaways ── */
@@ -739,12 +740,12 @@
   });
 
   /* ── Mouse drag for horizontal scrollers ── */
-  root.querySelectorAll('.detail-section-nav, .detail-gallery').forEach(function(scroller) {
+  root.querySelectorAll('.detail-section-nav, .detail-gallery, .findings').forEach(function(scroller) {
     var gesture = null;
     var suppressClick = false;
     var hint = scroller.nextElementSibling;
 
-    if (hint && hint.classList.contains('detail-gallery__drag-hint')) {
+    if (hint && hint.classList.contains('detail-scroll-hint')) {
       var updateHint = function() {
         hint.hidden = scroller.scrollWidth <= scroller.clientWidth;
       };
@@ -755,13 +756,18 @@
     scroller.addEventListener('pointerdown', function(e) {
       suppressClick = false;
       if (e.pointerType !== 'mouse' || e.button !== 0 || scroller.scrollWidth <= scroller.clientWidth) return;
-      gesture = { id: e.pointerId, x: e.clientX, left: scroller.scrollLeft, dragging: false };
+      gesture = { id: e.pointerId, x: e.clientX, y: e.clientY, left: scroller.scrollLeft, dragging: false };
     });
 
     scroller.addEventListener('pointermove', function(e) {
       if (!gesture || e.pointerId !== gesture.id) return;
       var delta = e.clientX - gesture.x;
       if (!gesture.dragging) {
+        var verticalDistance = Math.abs(e.clientY - gesture.y);
+        if (verticalDistance >= 6 && verticalDistance > Math.abs(delta)) {
+          gesture = null;
+          return;
+        }
         if (Math.abs(delta) < 6) return;
         gesture.dragging = true;
         suppressClick = true;
@@ -781,6 +787,9 @@
     scroller.addEventListener('pointerup', endDrag);
     scroller.addEventListener('pointercancel', endDrag);
     scroller.addEventListener('lostpointercapture', endDrag);
+    scroller.addEventListener('dragstart', function(e) {
+      if (gesture && e.target.matches('img, a')) e.preventDefault();
+    });
     scroller.addEventListener('pointerleave', function(e) {
       if (gesture && !gesture.dragging) endDrag(e);
     });

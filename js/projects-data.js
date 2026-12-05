@@ -460,6 +460,7 @@ window.PROJECTS = [
       }
     ],
     "impact": {
+      "Post-study update": "After the study, the UN Digital Library removed the ‘Formats’ and ‘Add to Basket’ buttons from the Item Details Page.",
       "usability": "Four implementation-ready specifications targeting the highest-frequency user failures observed in moderated sessions — relabeling, tooltips, disabled-state pattern, and typography compliance.",
       "operational": "Recommendations target the interface-level source of the UNDL's most-asked service desk questions, reducing helpdesk load by addressing root cause rather than triaging symptom.",
       "accessibility": "Body content brought into WCAG compliance via the 14px / 400 weight typography update, with proportional header scaling to preserve hierarchy.",

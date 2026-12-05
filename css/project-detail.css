@@ -83,10 +83,10 @@
 .detail-gallery::-webkit-scrollbar{height:8px}
 .detail-gallery::-webkit-scrollbar-track{background:transparent}
 .detail-gallery::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
-.detail-gallery__drag-hint{display:none}
+.detail-scroll-hint{display:none}
 
 @media (any-hover: hover) and (any-pointer: fine) {
-  .detail-gallery__drag-hint:not([hidden]){
+  .detail-scroll-hint:not([hidden]){
     display:block;
     margin-top:8px;
     color:var(--muted);
@@ -95,7 +95,8 @@
 }
 
 .detail-section-nav.is-scroll-dragging,
-.detail-gallery.is-scroll-dragging{
+.detail-gallery.is-scroll-dragging,
+.findings.is-scroll-dragging{
   user-select:none;
   scroll-behavior:auto;
   scroll-snap-type:none;
