@@ -171,7 +171,7 @@ function pageFor(project) {
   <script type="application/ld+json" id="ld-project">${jsonLd}</script>
 
   <link rel="icon" type="image/svg+xml" href="../../favicon.svg" />
-  <link rel="stylesheet" href="../../css/style.css" />
+  <link rel="stylesheet" href="../../css/style.css?v=2" />
   <link rel="stylesheet" href="../../css/project-detail.css" />
   <link rel="stylesheet" href="../../css/findings.css" />
   <script>document.documentElement.setAttribute('data-theme', localStorage.getItem('cloonk-theme') === 'light' ? 'light' : 'dark');</script>

@@ -6,6 +6,71 @@
 
 window.PROJECTS = [
   {
+    "num": "36",
+    "id": "nyc-hiv-msm",
+    "title": "Status Check",
+    "short": "HIV among NYC gay and bi men: fewer diagnoses, same gaps.",
+    "desc": "New HIV diagnoses among men who have sex with men (MSM) in New York City fell from 1,030 in 2019 to 803 in 2024, and 81% of people with HIV in the city are virally suppressed. The citywide story reads like a success. The breakdowns don't: Black and Latino men are 81% of new MSM diagnoses, Black and Latino MSM aged 20 to 39 alone are 65%, and viral suppression among Black MSM with HIV trails white MSM by twelve points.\n\nStatus Check is an interactive explorer of the Health Department's HIV surveillance data for MSM. NYC Open Data publishes no MSM-specific figures, so every number was transcribed from the Health Department's annual PDF reports into tidy CSVs, then joined with neighborhood data from the Open Data HIV/AIDS Annual Report. Six D3 views let readers break diagnoses down by race, age, borough, neighborhood poverty and birthplace, and compare care outcomes against the all-MSM baseline.",
+    "topic": "data analysis",
+    "type": "Data Visualization",
+    "year": "2026",
+    "affiliation": null,
+    "img": "https://pub-9c199549e11948eb8b255ae7436c1cb5.r2.dev/assests/images/projects%20no%20img.png",
+    "gallery": [],
+    "media": [],
+    "pdf": null,
+    "pdf_label": null,
+    "figma": null, "sheets": null, "canva": null,
+    "github": "https://github.com/cloonkie/cloonk.com/tree/main/projects/nyc-hiv-msm",
+    "live": "https://cloonk.com/projects/nyc-hiv-msm/",
+    "hideStatMoments": true,
+    "hideStatements": true,
+    "quotes": null,
+    "findings": [
+      {
+        "title": "Diagnoses are down 22% since 2019, and flat since 2020",
+        "observation": "803 MSM were newly diagnosed with HIV in 2024, against 1,030 in 2019. Since the 2020 dip the count has held roughly between 770 and 900 a year.",
+        "evidence": "Exact totals from the Health Department's 2021 and 2024 MSM reports: 1,258 (2017), 1,030 (2019), 769 (2021), 896 (2023), 803 (2024).",
+        "impact": "Over the same period, diagnoses with an unknown transmission category grew 76%, to 582 people in 2024. Part of the MSM decline may be missing information rather than fewer infections.",
+        "recommendation": "In the explorer, open 'Who is being diagnosed' and switch the breakdown to 'Transmission category (everyone)' to see the unknown bucket grow beside the MSM bar.",
+        "image": null
+      },
+      {
+        "title": "Young Black and Latino men are two-thirds of new MSM diagnoses",
+        "observation": "Black and Latino MSM made up 81% of 2024 MSM diagnoses. Black and Latino MSM aged 20 to 39 alone made up 65% (520 of 803).",
+        "evidence": "2024 race-by-age table from the Health Department MSM report: 169 Latino MSM aged 20-29, 141 aged 30-39, 140 Black MSM aged 20-29, 70 aged 30-39.",
+        "impact": "Prevention resources sized to the citywide total miss where the epidemic actually concentrates.",
+        "recommendation": "Use the Age x Race heatmap and toggle to '% of all MSM dx' to see the concentration as shares.",
+        "image": null
+      },
+      {
+        "title": "Viral suppression: 78% for Black MSM, 90% for white MSM",
+        "observation": "Of the estimated 45,700 MSM with HIV in NYC, 81% are virally suppressed. Among Black MSM it is 78%; among white MSM, 90%.",
+        "evidence": "2024 HIV care continuum by race from the Health Department MSM report. Every step, from diagnosis through treatment to suppression, is lower for Black MSM than for white MSM.",
+        "impact": "Viral suppression protects health and makes HIV untransmittable (U=U), so this gap shapes both outcomes and onward transmission.",
+        "recommendation": "Open 'The care continuum' and click between race groups; the amber tick holds the all-MSM figure steady for comparison.",
+        "image": null
+      }
+    ],
+    "statMoments": null, "impact": null, "statements": null,
+    "context": {
+      "problem": "New York City's HIV numbers among gay, bisexual and other men who have sex with men read like a success story: diagnoses down, most people with HIV virally suppressed. But NYC Open Data publishes no MSM-specific figures at all, and the Health Department's MSM numbers live in PDF slide decks, so it is hard to see who is still being left behind. The question: within NYC's MSM community, who is still being diagnosed, and who falls behind after diagnosis?"
+    },
+    "approach": {
+      "summary": "Transcribed every labeled figure from the Health Department's 2024 and 2021 'HIV Among Men Who Have Sex With Men' reports into seven tidy CSVs, keeping only numbers the reports print and leaving out years shown only as unlabeled chart lines. Joined them with 2022 neighborhood data for all men from the NYC Open Data DOHMH HIV/AIDS Annual Report (fju2-rdad), pulled via the Socrata API. Built a single-page D3 explorer in the Urban Access design system with six views: trend, demographic breakdowns against a comparison year, an age-by-race heatmap, care outcomes against an all-MSM baseline, the care continuum by race, and a neighborhood ranking. An info modal carries the project scope, key findings, a plain-language appendix and the design system.",
+      "data": ["NYC Open Data", "Socrata API", "PDF transcription", "D3.js", "Vanilla JS", "GitHub Pages"]
+    },
+    "results": {
+      "before": ["MSM HIV figures existed only in PDF slide decks", "No MSM-specific data on NYC Open Data", "Citywide totals hid who is being left behind"],
+      "after": ["Seven tidy CSVs of exact Health Department figures, with sources documented per file", "An interactive explorer with six views and breakdowns by race, age, borough, neighborhood poverty and birthplace", "Every outcome shown against the all-MSM baseline, with small groups flagged", "Caveats (unknown transmission, all-men neighborhood data) surfaced where readers need them"]
+    },
+    "takeaways": [
+      { "title": "Exact or absent", "body": "The reports draw most years as unlabeled lines. Reading values off a chart would have filled the gaps, but with numbers nobody published. Leaving those years out keeps every point traceable to a printed figure, and the gap itself tells readers what the public record does and doesn't say." },
+      { "title": "The denominator is the story", "body": "MSM made up 45% of all 2024 diagnoses, or 65% of those with a known transmission category. Both are true. Which one a chart uses changes the headline, so the explorer shows the unknown category openly instead of quietly dropping it." }
+    ]
+  },
+
+  {
     "num": "35",
     "id": "darkroom",
     "title": "Darkroom",
