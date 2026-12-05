@@ -542,12 +542,13 @@
       + '<div class="detail-gallery' + (galleryItems.length === 1 ? ' detail-gallery--single' : '') + '">'
       + galleryItems.map(function(g){
           return '<div class="detail-gallery__item" data-index="' + g.i + '">'
-            + '<img src="' + g.src + '" alt="' + p.title + ' image ' + g.i + '" loading="lazy" '
+            + '<img src="' + g.src + '" alt="' + p.title + ' image ' + g.i + '" loading="lazy" draggable="false" '
             + 'onerror="this.closest(\'.detail-gallery__item\').style.display=\'none\'"/>'
             + '<div class="detail-gallery__overlay"><span class="detail-gallery__zoom">↗ View</span></div>'
             + '</div>';
         }).join('')
       + '</div>'
+      + '<p class="detail-gallery__drag-hint">Drag to scroll</p>'
     : '';
 
   /* ── Takeaways ── */
@@ -735,6 +736,60 @@
       var offset  = navWrap ? navWrap.offsetHeight + 64 : 120;
       window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - 160, behavior: 'smooth' });
     });
+  });
+
+  /* ── Mouse drag for horizontal scrollers ── */
+  root.querySelectorAll('.detail-section-nav, .detail-gallery').forEach(function(scroller) {
+    var gesture = null;
+    var suppressClick = false;
+    var hint = scroller.nextElementSibling;
+
+    if (hint && hint.classList.contains('detail-gallery__drag-hint')) {
+      var updateHint = function() {
+        hint.hidden = scroller.scrollWidth <= scroller.clientWidth;
+      };
+      new ResizeObserver(updateHint).observe(scroller);
+      updateHint();
+    }
+
+    scroller.addEventListener('pointerdown', function(e) {
+      suppressClick = false;
+      if (e.pointerType !== 'mouse' || e.button !== 0 || scroller.scrollWidth <= scroller.clientWidth) return;
+      gesture = { id: e.pointerId, x: e.clientX, left: scroller.scrollLeft, dragging: false };
+    });
+
+    scroller.addEventListener('pointermove', function(e) {
+      if (!gesture || e.pointerId !== gesture.id) return;
+      var delta = e.clientX - gesture.x;
+      if (!gesture.dragging) {
+        if (Math.abs(delta) < 6) return;
+        gesture.dragging = true;
+        suppressClick = true;
+        scroller.setPointerCapture(e.pointerId);
+        scroller.classList.add('is-scroll-dragging');
+      }
+      e.preventDefault();
+      scroller.scrollLeft = gesture.left - delta;
+    });
+
+    function endDrag(e) {
+      if (!gesture || e.pointerId !== gesture.id) return;
+      gesture = null;
+      scroller.classList.remove('is-scroll-dragging');
+    }
+
+    scroller.addEventListener('pointerup', endDrag);
+    scroller.addEventListener('pointercancel', endDrag);
+    scroller.addEventListener('lostpointercapture', endDrag);
+    scroller.addEventListener('pointerleave', function(e) {
+      if (gesture && !gesture.dragging) endDrag(e);
+    });
+    scroller.addEventListener('click', function(e) {
+      if (!suppressClick || e.detail === 0) return;
+      suppressClick = false;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
   });
 
   /* ── Scroll spy ── */
