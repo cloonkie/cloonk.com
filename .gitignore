@@ -15,3 +15,7 @@ node_modules/
 # Status Check (NYC HIV among MSM) - in progress, not ready to publish
 projects/nyc-hiv-msm/
 work/nyc-hiv-msm/
+
+# Ring Count (NYC street trees) - in progress, not ready to publish
+projects/nyc-street-trees/
+work/nyc-street-trees/

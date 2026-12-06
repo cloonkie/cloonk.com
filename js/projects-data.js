@@ -6,12 +6,120 @@
 
 window.PROJECTS = [
   {
+    "num": "37",
+    "id": "nyc-street-trees",
+    "hidden": true,
+    "title": "Ring Count",
+    "short": "NYC street trees since the 2015 census: 9% more, a new mix, and the gap in heat-vulnerable neighborhoods closing.",
+    "desc": "The 2015–16 TreesCount! census counted 652,173 living street trees in New York City. NYC Parks' working inventory (ForMS), read in November 2026, lists 710,813: 9.0% more. The mix changed with the count. Oaks overtook maples as the largest genus, Norway maples fell by 41%, and only one species, London planetree, is still above the 10% diversity limit citywide. In the most heat-vulnerable neighborhoods, living street trees per mile rose a median 18%, against 5% in the least vulnerable, and the gap in trees per mile has nearly closed. The gap in canopy has not.\n\nRing Count is an interactive explorer with three questions: how the count changed, what the city did along the way, and where gains and losses landed relative to heat vulnerability, poverty and canopy. No 2025 street-tree census has been published, so the comparison is a 2015 census against a rolling inventory. Every chart shows which instrument a value comes from.",
+    "topic": "data analysis",
+    "type": "Data Visualization",
+    "year": "2026",
+    "affiliation": null,
+    "img": "https://pub-9c199549e11948eb8b255ae7436c1cb5.r2.dev/assests/images/projects%20no%20img.png",
+    "gallery": [],
+    "media": [],
+    "pdf": null,
+    "pdf_label": null,
+    "figma": null, "sheets": null, "canva": null,
+    "github": "https://github.com/cloonkie/cloonk.com/tree/main/projects/nyc-street-trees",
+    "live": "https://cloonk.com/projects/nyc-street-trees/",
+    "hideStatMoments": true,
+    "hideStatements": true,
+    "quotes": null,
+    "findings": [
+      {
+        "title": "9% more living street trees, and twice as many stumps on record",
+        "observation": "The 2015–16 census counted 652,173 living street trees. NYC Parks' ForMS inventory lists 710,813 in November 2026. Standing dead trees fell from 13,961 to 8,494; recorded stumps rose from 17,654 to 37,743, and ForMS adds 1,710 shafts.",
+        "evidence": "2015 census (uvpi-gqnh) status Alive / Dead / Stump. ForMS tree points (hn5i-inap) on street planting spaces, not retired: Full and not condition Dead = living; Full + Dead = dead; Stump + Stump-Uprooted = stump.",
+        "impact": "Part of the stump increase is record-keeping: ForMS logs each stump a crew leaves after a removal, and keeps 156,170 retired street points with no retirement date. Removals per year can't be counted exactly from public data.",
+        "recommendation": "In section 01, hover each pair of bars for the exact change; the hollow bar is always ForMS.",
+        "image": null
+      },
+      {
+        "title": "Oaks replaced maples as the largest genus",
+        "observation": "Living oaks rose from 82,867 to 100,796. Maples fell from 88,739 to 71,194 (−19.8%), the largest drop of any common genus, with ash (−18.6%) and pears (−16.0%) close behind. Norway maple alone fell 41%, from 40,112 to 23,613.",
+        "evidence": "Genus and species counts of living trees from both sources. 'Common' means at least 3,000 trees in 2015. Genus counts barely depend on how precisely a tree was named.",
+        "impact": "The fastest-growing common genera were Kentucky coffeetree (+148%) and hornbeam (+108%), so the mix is spreading out, not just swapping one dominant genus for another. The data doesn't record why a tree was removed; emerald ash borer, confirmed in the city in 2017, is the documented pressure on ash.",
+        "recommendation": "In section 03, switch to Genus and compare each bar to its sky tick (2015).",
+        "image": null
+      },
+      {
+        "title": "Only one species is still above the 10% limit citywide",
+        "observation": "London planetree is 11.7% of living street trees in ForMS, down from 13.3%. The largest genus (oaks, 14.2%) and family (legumes, 15.6%) are under their 20% and 30% limits. Staten Island broke all three limits in 2015 and now breaks only the species limit (Callery pear, 18.2%). Manhattan's honeylocust (21.4%) is still above the genus limit.",
+        "evidence": "Shares of all living trees, including those named only to genus. Families from GBIF's backbone taxonomy. City and five boroughs, both sources.",
+        "impact": "Citywide diversity is close to the guideline, but a single pest of honeylocust in Manhattan or of Callery pear on Staten Island would still remove about a fifth of the borough's street trees.",
+        "recommendation": "In section 03, choose a borough; the scorecard below marks every share above its limit with ▲.",
+        "image": null
+      },
+      {
+        "title": "Norway maple is in the worst condition in both years",
+        "observation": "Among the 20 most common species, Norway maple has the highest share of living trees rated poor in both years: 10.5% in the 2015 census (citywide 4.1%) and 8.7% in ForMS (citywide 2.3%). Green ash is second in ForMS at 8.0%; in 2015 it was below the citywide figure, at 2.6%.",
+        "evidence": "Condition of living trees with a known rating. 2015: Poor of Good/Fair/Poor. ForMS: Poor + Critical of Excellent/Good/Fair/Poor/Critical. The scales differ, so each species is compared with the citywide figure of its own year.",
+        "impact": "The species with the most trees rated poor is also the one losing the most trees. Green ash moved from better than average to second worst, which is consistent with emerald ash borer, though the data doesn't record cause.",
+        "recommendation": "In section 04, sort by '2015 % poor' and then by 'ForMS % poor' to see which species change rank.",
+        "image": null
+      },
+      {
+        "title": "The most heat-vulnerable neighborhoods gained the most trees, but not yet the canopy",
+        "observation": "In the 40 neighborhoods with the highest heat vulnerability (HVI 5), median living street trees per mile went from 61.5 in 2015 to 71.1, a median change of +18.0%. In the least vulnerable (HVI 1), the median went from 72.9 to 73.1 (+5.0%). Since 2016, ForMS records a median 17.7 trees planted per street mile in HVI 5 neighborhoods against 7.1 in HVI 1.",
+        "evidence": "197 residential 2020 neighborhoods; every tree from both sources placed by its own coordinates; street miles from the 2015 blockfaces; heat vulnerability index 2023 from the Health Department.",
+        "impact": "Canopy cover in 2021 was still 17.8% in HVI 5 neighborhoods against 26.0% in HVI 1. Citywide, 62% of the street trees planted since 2016 went in after 2021, too late to show in that canopy measure. The next canopy survey is the real test.",
+        "recommendation": "In section 05, set the measure to 'Trees planted 2016–26 per street mile', then switch the equity layer to canopy.",
+        "image": null
+      }
+    ],
+    "statMoments": [
+      { "value": "+9.0%", "label": "Living street trees, 652,173 in the 2015–16 census to 710,813 in NYC Parks' inventory (Nov 2026)." },
+      { "value": "61.5 → 71.1", "label": "Median living street trees per mile in the most heat-vulnerable neighborhoods (HVI 5), 2015 to 2026. The least vulnerable went from 72.9 to 73.1." },
+      { "value": "−41%", "label": "Norway maples, 40,112 to 23,613: the steepest fall of any common species, and the one most often rated poor in both years." }
+    ],
+    "impact": {
+      "analytical": "Puts the 2015 census and NYC Parks' live inventory side by side in one view, citywide, by borough and for 197 neighborhoods, and sets the change against heat vulnerability, poverty and canopy.",
+      "methodological": "A visible crosswalk between two instruments: status mapped one to one where possible, shafts kept separate, condition compared only within a year, species names normalized, and every tree placed on 2020 boundaries by its own coordinates. Data that couldn't be exact (dated removals) was left out and the gap reported.",
+      "discoverability": "Follows three reader questions in order: how many, what the city did, and where. The 10-20-30 rule, Shannon diversity, shafts and the 2020 neighborhood boundaries are explained in hover definitions where they appear.",
+      "reproducibility": "Ten small data files and one HTML file, with no build step. The data pipeline runs against public APIs; re-running it on a new ForMS extract updates every chart.",
+      "scalability": "When the street-tree phase of Trees Count 2025 is published, it can replace ForMS as the comparison point with the same crosswalk and layout. The same structure works for any city with a census and a live inventory.",
+      "policy": "Shows that planting has gone disproportionately to the most heat-vulnerable neighborhoods and that tree counts there have caught up. It also shows that canopy, the measure the 2040 goal is set in, lags years behind, and that a few species still dominate in Manhattan and Staten Island."
+    },
+    "statements": [
+      "A census and an inventory are different instruments. Show which one you're reading.",
+      "More trees per mile isn't more shade yet.",
+      "The stump count says as much about record-keeping as about trees."
+    ],
+    "context": {
+      "problem": "New York City's street trees were last counted street by street in 2015–16. A new census, Trees Count 2025, started with park trees, and its street-tree phase has not been published. Meanwhile NYC Parks keeps a live forestry inventory, ForMS, that crews update as they inspect, plant and remove. It is the only current citywide record, but it is a different instrument from the census, with different status categories, a different condition scale and more precise species names. The questions: how many street trees are there now compared with 2015, what did the city do in between, and where did the gains and losses land, especially in the neighborhoods most exposed to heat?",
+      "why": ["Street trees are the main source of shade on residential blocks, and the Health Department's heat vulnerability index includes green space as one of its factors.", "The city's April 2026 Urban Forest Plan sets a goal of 30% canopy by 2040, up from 23.4%. Tracking it needs a then-and-now baseline that is honest about what changed in the measurement.", "The data for a comparison exists, but in two forms that don't line up: a 683,788-row census with three condition grades, and a live inventory with five grades, shafts and retired points."]
+    },
+    "approach": {
+      "summary": "Pulled the 2015 census (uvpi-gqnh) and every street-tree point in ForMS (hn5i-inap, joined to planting spaces 82zj-84is to separate street from park) through the Socrata API, plus the 1995 and 2005 censuses for the long run. Built a status crosswalk (living, dead, stump, with ForMS shafts kept separate) and showed condition within each year only. Normalized species names to binomials, matched each genus to a family through GBIF, and computed 10-20-30 shares and Shannon diversity citywide, by borough and by neighborhood. Assigned every tree from both years to 2020 neighborhoods by its own coordinates, then joined heat vulnerability, poverty, population and 2021 canopy from the Health Department's Environment & Health Data Portal and the city's climate budgeting data. Researched 21 dated, sourced milestones from the first census in 1995 to the FY2026 planting count. Built a single-page D3 explorer with six sections and an info modal (scope, findings, appendix, design system) in the Urban Access design system, with leaf, sky and rose accents.",
+      "data": ["NYC Open Data", "Socrata API", "GBIF API", "EHDP-data", "TopoJSON", "D3.js", "Vanilla JS", "C#", "PowerShell", "GitHub Pages"],
+      "moves": [
+        { "title": "A census vs an inventory", "body": "There is no 2025 street-tree census to compare with. Instead of waiting or estimating, the explorer compares the 2015 census with ForMS and encodes the difference everywhere: census values solid, inventory values hollow. The headline counts are exact dataset counts, not projections." },
+        { "title": "A crosswalk that doesn't hide anything", "body": "Living, dead and stump map one to one. ForMS shafts (standing dead trees with branches removed) have no 2015 equivalent, so they're shown as their own bar marked 'not a 2015 category'. Condition uses a three-grade perception scale in 2015 and a five-grade forester scale in ForMS, so condition is compared within a year, never across years." },
+        { "title": "Species that mean the same thing", "body": "ForMS records cultivars and common-name suffixes; the census often recorded only a genus (29,279 cherries as 'Prunus'). Names were collapsed to binomials, three misspellings fixed, and families taken from GBIF's backbone taxonomy. Genus and family shares, which barely depend on naming precision, are the robust comparison, and the share of trees identified to species is printed beside species-level figures." },
+        { "title": "Same boundaries for both years", "body": "Only 28 of 188 older neighborhood areas map one to one onto 2020 boundaries, so neither dataset's own neighborhood field was used. Every tree was placed in a 2020 neighborhood by point-in-polygon on its coordinates; 86 census trees and 502 ForMS trees fall outside every polygon and are counted citywide only." },
+        { "title": "Dropping data that couldn't be exact", "body": "Forestry Work Orders would have dated every removal, but only 353 of 94,235 closed removal orders link to a tree. Rather than estimate removals per year, the explorer reports retired points without dates and shows plantings by year with each cohort's status today." }
+      ]
+    },
+    "results": {
+      "before": ["The last full street-tree count was 2015–16; current numbers existed only inside a working inventory with different categories", "No published comparison between the 2015 census and ForMS", "No current citywide or borough check of the 10-20-30 diversity rule", "Tree counts, heat vulnerability and canopy lived in separate datasets on different neighborhood boundaries"],
+      "after": ["An exact 2015-vs-2026 count with a visible crosswalk: 652,173 to 710,813 living, with dead, shaft and stump shown side by side", "10-20-30 scorecards for the city and every borough at species, genus and family level, for both years", "Condition for the 20 most common species, each against the citywide figure of its own year", "197 residential neighborhoods on 2020 boundaries with 11 tree measures set against heat vulnerability, poverty and canopy", "A cited timeline of 21 milestones, also marked on the long-run count and the planting chart"]
+    },
+    "takeaways": [
+      { "title": "Name the instrument", "body": "The tempting headline is 'NYC gained 58,640 street trees since 2015'. That's true of the records, but some of the change is record-keeping. Drawing the census solid and the inventory hollow on every chart keeps the reader aware of what's being compared, without burying it in a footnote." },
+      { "title": "Robust measures first", "body": "Species counts and Shannon diversity rise in ForMS partly because it names trees more precisely. Genus and family shares hardly depend on naming, so they lead the diversity section, and species-level figures carry their identification rate." },
+      { "title": "Missing data is part of the answer", "body": "The removal work orders exist but almost never link to a tree. Showing undated retired points and plantings by cohort is less satisfying than a removals-per-year chart, but it's the version that's true." }
+    ]
+  },
+
+  {
     "num": "36",
     "id": "nyc-hiv-msm",
     "hidden": true,
     "title": "Status Check",
     "short": "HIV among NYC gay and bi men: fewer diagnoses, same gaps.",
-    "desc": "New HIV diagnoses among men who have sex with men (MSM) in New York City fell from 1,030 in 2019 to 803 in 2024, and 81% of people with HIV in the city are virally suppressed. The citywide story reads like a success. The breakdowns don't: Black and Latino men are 81% of new MSM diagnoses, Black and Latino MSM aged 20 to 39 alone are 65%, and viral suppression among Black MSM with HIV trails white MSM by twelve points.\n\nStatus Check is an interactive explorer of the Health Department's HIV surveillance data for MSM. NYC Open Data publishes no MSM-specific figures, so every number was transcribed from the Health Department's annual PDF reports into tidy CSVs, then joined with neighborhood data from the Open Data HIV/AIDS Annual Report. Six D3 views let readers break diagnoses down by race, age, borough, neighborhood poverty and birthplace, and compare care outcomes against the all-MSM baseline.",
+    "desc": "New HIV diagnoses among men who have sex with men (MSM) in New York City fell from 1,297 in 2016 to 803 in 2024, and 81% of MSM with HIV are virally suppressed. The citywide story reads like a success. The breakdowns don't: Black and Latino men are 81% of new MSM diagnoses, Black and Latino MSM aged 20 to 39 alone are 65%, and viral suppression among Black MSM with HIV trails white MSM by twelve points.\n\nStatus Check is an interactive explorer that answers three questions in order: when diagnoses changed, what the city did along the way, and where the burden and the services sit today. NYC Open Data publishes no MSM-specific figures, so every number was transcribed from four editions of the Health Department's annual PDF reports. A cited timeline of 20 city, state and national milestones runs beside the trend, and a neighborhood map sets 2022 diagnosis rates against the city's HIV testing and free condom sites.",
     "topic": "data analysis",
     "type": "Data Visualization",
     "year": "2026",
@@ -29,11 +137,11 @@ window.PROJECTS = [
     "quotes": null,
     "findings": [
       {
-        "title": "Diagnoses are down 22% since 2019, and flat since 2020",
-        "observation": "803 MSM were newly diagnosed with HIV in 2024, against 1,030 in 2019. Since the 2020 dip the count has held roughly between 770 and 900 a year.",
-        "evidence": "Exact totals from the Health Department's 2021 and 2024 MSM reports: 1,258 (2017), 1,030 (2019), 769 (2021), 896 (2023), 803 (2024).",
-        "impact": "Over the same period, diagnoses with an unknown transmission category grew 76%, to 582 people in 2024. Part of the MSM decline may be missing information rather than fewer infections.",
-        "recommendation": "In the explorer, open 'Who is being diagnosed' and switch the breakdown to 'Transmission category (everyone)' to see the unknown bucket grow beside the MSM bar.",
+        "title": "Diagnoses are down 38% since 2016, but the decline stalled after 2020",
+        "observation": "1,297 MSM were newly diagnosed with HIV in 2016 and 803 in 2024. The count fell every year to 2019, dropped to 653 in 2020, and has moved between 769 and 896 since.",
+        "evidence": "Exact totals from the Health Department's 2020, 2021, 2022 and 2024 MSM reports: 1,297 (2016), 1,258 (2017), 1,129 (2018), 1,030 (2019), 653 (2020), 769 (2021), 805 (2022), 896 (2023), 803 (2024). Each report revises earlier years upward as late reports arrive (2023 was first published as 847), so the explorer marks first-reported years separately from revised ones.",
+        "impact": "The 2020 low came the year the city closed all but one of its eight sexual health clinics for COVID-19, so it reflects less testing as much as fewer infections. Over 2019–2024, diagnoses with an unknown transmission category also grew 76%, to 582 people, so part of the MSM decline may be missing information.",
+        "recommendation": "In the explorer, hover the hollow points on the trend to see which counts are first-reported, then click the dashed COVID-19 line to jump to the city-response timeline.",
         "image": null
       },
       {
@@ -51,23 +159,65 @@ window.PROJECTS = [
         "impact": "Viral suppression protects health and makes HIV untransmittable (U=U), so this gap shapes both outcomes and onward transmission.",
         "recommendation": "Open 'The care continuum' and click between race groups; the amber tick holds the all-MSM figure steady for comparison.",
         "image": null
+      },
+      {
+        "title": "Poverty shows up in who dies",
+        "observation": "MSM with HIV living in very-high-poverty neighborhoods die at 10.8 per 1,000; in low-poverty neighborhoods, 4.0. By borough, Staten Island (11.9) and the Bronx (9.6) are highest, against 5.2 for all MSM.",
+        "evidence": "2024 age-adjusted death rates among MSM with HIV by neighborhood poverty and borough, from the Health Department's 2024 MSM report. 2024 death data are incomplete. In 2023, 78% of deaths among MSM with HIV were from causes other than HIV, led by cardiovascular disease, non-HIV cancers and accidents.",
+        "impact": "Living with HIV in New York is now mostly a long-term care question, and neighborhood poverty shapes how that care goes.",
+        "recommendation": "In 'After diagnosis', set the outcome to 'Deaths per 1,000' and break down by neighborhood poverty, then by borough.",
+        "image": null
+      },
+      {
+        "title": "West Queens: the most diagnoses, few testing sites",
+        "observation": "Testing sites mostly follow the burden: all 10 neighborhoods with the highest diagnosis rates have more listed HIV testing sites than the median neighborhood. West Queens is the exception. It had 92 new diagnoses among men in 2022, the most of any neighborhood, and 9 listed testing sites: 10.2 diagnoses per site, against 2.2 citywide.",
+        "evidence": "2022 new diagnoses among men by UHF neighborhood (NYC Open Data, fju2-rdad), joined to the city's directory of 599 HIV testing sites (72ss-25qh) by ZIP code using the Health Department's UHF ZIP table. 497 sites have a NYC ZIP and are counted. The Health Department's 2020 MSM report also names West Queens among the top neighborhoods for new MSM diagnoses, and the top one for Latino MSM.",
+        "impact": "A site count is not capacity, and the directory carries no dates. But a neighborhood with the city's largest number of new diagnoses and one of the thinnest listed testing networks is the clearest place to ask whether services are sized to need.",
+        "recommendation": "In 'Where', set the measure to 'New diagnoses per listed testing site', then switch to Queens.",
+        "image": null
       }
     ],
-    "statMoments": null, "impact": null, "statements": null,
+    "statMoments": [
+      { "value": "−38%", "label": "Change in new HIV diagnoses among NYC MSM, 1,297 in 2016 to 803 in 2024. Most of the drop came before 2020; the count has moved between 769 and 896 since." },
+      { "value": "78 / 90", "label": "Percent of Black vs white MSM with HIV who are virally suppressed. Twelve points apart in the same city, with the same medicine." },
+      { "value": "10.2", "label": "New diagnoses among men per listed HIV testing site in West Queens, the neighborhood with the most diagnoses. The citywide figure is 2.2." }
+    ],
+    "impact": {
+      "analytical": "Puts the Health Department's MSM surveillance into one filterable view, so race, age, place and poverty can be compared side by side instead of slide by slide, and sets the trend against what the city did and where its services are.",
+      "methodological": "A transcription method that keeps every figure traceable to a printed source, records which report edition each count came from, and marks first-reported counts that later editions revise upward. Refuses to estimate from charts.",
+      "discoverability": "The page follows three reader questions in order: when diagnoses changed, what the city did, and where the burden and services sit. A plain-language appendix explains MSM, viral suppression, U=U and the care continuum for non-specialists.",
+      "reproducibility": "Eleven small data files and one HTML file, with no build step. Each new annual report is an update to the CSVs; the ZIP-to-neighborhood crosswalk and site joins are rebuilt by one script.",
+      "scalability": "The same structure extends to the Health Department's other population reports (transgender people, women, youth), to STI surveillance if it's published, or to other cities' MSM reports and service directories.",
+      "policy": "Shows that citywide progress and group-level equity are different measures. Prevention and care sized to the citywide total miss where diagnoses, poor outcomes and thin service networks concentrate."
+    },
+    "statements": [
+      "Fewer diagnoses. Same people.",
+      "The medicine is the same across the city. The outcomes aren't.",
+      "A first report is a floor, not a final count."
+    ],
     "context": {
-      "problem": "New York City's HIV numbers among gay, bisexual and other men who have sex with men read like a success story: diagnoses down, most people with HIV virally suppressed. But NYC Open Data publishes no MSM-specific figures at all, and the Health Department's MSM numbers live in PDF slide decks, so it is hard to see who is still being left behind. The question: within NYC's MSM community, who is still being diagnosed, and who falls behind after diagnosis?"
+      "problem": "New York City's HIV numbers among gay, bisexual and other men who have sex with men read like a success story: diagnoses down by more than a third since 2016, most people with HIV virally suppressed. But NYC Open Data publishes no MSM-specific figures at all, and the Health Department's MSM numbers live in PDF slide decks, one breakdown per slide, so it is hard to see who is still being left behind. The questions: when did diagnoses change, what did the city do along the way, and where in the city do the burden and the services sit today?",
+      "why": ["MSM still account for 45% of all new HIV diagnoses in NYC, and 65% of those whose transmission route is known.", "Viral suppression is both a health outcome and prevention (Undetectable = Untransmittable), so gaps in care become gaps in transmission.", "The data that would show these gaps exists, but only as static slides and separate service directories that can't be filtered, compared or recombined."]
     },
     "approach": {
-      "summary": "Transcribed every labeled figure from the Health Department's 2024 and 2021 'HIV Among Men Who Have Sex With Men' reports into seven tidy CSVs, keeping only numbers the reports print and leaving out years shown only as unlabeled chart lines. Joined them with 2022 neighborhood data for all men from the NYC Open Data DOHMH HIV/AIDS Annual Report (fju2-rdad), pulled via the Socrata API. Built a single-page D3 explorer in the Urban Access design system with six views: trend, demographic breakdowns against a comparison year, an age-by-race heatmap, care outcomes against an all-MSM baseline, the care continuum by race, and a neighborhood ranking. An info modal carries the project scope, key findings, a plain-language appendix and the design system.",
-      "data": ["NYC Open Data", "Socrata API", "PDF transcription", "D3.js", "Vanilla JS", "GitHub Pages"]
+      "summary": "Transcribed every labeled figure from four editions (2020, 2021, 2022 and 2024) of the Health Department's 'HIV Among Men Who Have Sex With Men' reports into tidy CSVs, keeping only numbers the reports print. Researched and sourced 20 milestones in New York's HIV response, from the first reports in 1981 to twice-yearly PrEP in 2025. Joined 2022 neighborhood data for all men from the NYC Open Data HIV/AIDS Annual Report (fju2-rdad) with the city's HIV testing and condom-site directories, using the Health Department's UHF boundaries and ZIP table. Built a single-page D3 explorer in the Urban Access design system with seven views: the trend with milestones, a city-response timeline, demographic breakdowns, an age-by-race heatmap, care outcomes, the care continuum, and a neighborhood map of burden and services. An info modal carries the project scope, key findings, a plain-language appendix and the design system.",
+      "data": ["NYC Open Data", "Socrata API", "PDF transcription", "GeoJSON", "D3.js", "Vanilla JS", "PowerShell", "GitHub Pages"],
+      "moves": [
+        { "title": "Finding the data that wasn't there", "body": "Searched NYC Open Data for more than 25 sexual-health terms (HIV, STI, syphilis, PrEP, mpox, MSM, condom). The portal has HIV totals, testing sites and condom-distribution sites, but no STI data and nothing by transmission category. The MSM figures exist only in the Health Department's annual slide reports, so those became the primary source." },
+        { "title": "Exact, and labeled by vintage", "body": "Each report labels only its first and last year, so four editions were needed to give every year from 2016 to 2024 a printed figure. Those figures come from different report vintages, and counts rise for a year or two after first publication as late reports arrive. Each trend point records its report and data cutoff, and first-reported years are drawn hollow so the 2020 low isn't mistaken for a final count." },
+        { "title": "A sourced timeline", "body": "Twenty events, from GMHC's founding and the first HIV drug to HASA for All, U=U, COVID-19 clinic closures, mpox and doxy-PEP, each tied to a primary or reputable source and stored with its date precision (day, month or year) so year-only events aren't drawn as if they happened on January 1. City milestones also appear as dashed lines on the trend." },
+        { "title": "Joining burden to services", "body": "Pulled the HIV/AIDS Annual Report through the Socrata API and filtered it to men, 2022, across 42 UHF neighborhoods. Assigned 599 testing sites and 698 condom sites to neighborhoods with the Health Department's ZIP table, adding eight newer ZIP codes the table predates and flagging each one. Sites with no ZIP or outside the city are counted and reported, not dropped silently." },
+        { "title": "One grammar, every breakdown", "body": "Every bar view uses one encoding: rose bar = now, amber tick = then, violet dashed line = all MSM. The map uses a single-hue ramp so no neighborhood is colored 'good' or 'bad'. Values are printed on every bar, every chart has hover detail, and the timeline has a list view with every source." }
+      ]
     },
     "results": {
-      "before": ["MSM HIV figures existed only in PDF slide decks", "No MSM-specific data on NYC Open Data", "Citywide totals hid who is being left behind"],
-      "after": ["Seven tidy CSVs of exact Health Department figures, with sources documented per file", "An interactive explorer with six views and breakdowns by race, age, borough, neighborhood poverty and birthplace", "Every outcome shown against the all-MSM baseline, with small groups flagged", "Caveats (unknown transmission, all-men neighborhood data) surfaced where readers need them"]
+      "before": ["MSM HIV figures existed only in PDF slide decks, one breakdown per slide, each report labeling only its first and last year", "No MSM-specific data, and no STI data, on NYC Open Data", "The city's HIV response history was scattered across press releases, laws and news coverage", "Testing and condom sites were separate directories, never set against where diagnoses happen"],
+      "after": ["Exact MSM totals for every year 2016–2024 from four report editions, each traceable to its source and marked first-reported or revised", "A cited timeline of 20 milestones in New York's HIV response, linked into the trend", "A neighborhood map setting 2022 diagnosis rates against 497 testing sites and 698 condom sites", "An interactive explorer with seven views and breakdowns by race, age, borough, neighborhood poverty and birthplace, each against a baseline", "Caveats (report vintages, unknown transmission, all-men neighborhood data, undated site listings) shown where readers need them"]
     },
     "takeaways": [
-      { "title": "Exact or absent", "body": "The reports draw most years as unlabeled lines. Reading values off a chart would have filled the gaps, but with numbers nobody published. Leaving those years out keeps every point traceable to a printed figure, and the gap itself tells readers what the public record does and doesn't say." },
-      { "title": "The denominator is the story", "body": "MSM made up 45% of all 2024 diagnoses, or 65% of those with a known transmission category. Both are true. Which one a chart uses changes the headline, so the explorer shows the unknown category openly instead of quietly dropping it." }
+      { "title": "Exact or absent", "body": "Each report labels only its endpoints and draws the years between as unlabeled lines. Reading values off those lines would have filled the gaps with numbers nobody published. Going back through four report editions instead gave every year a printed figure, and showed something the single report hid: a year's count keeps rising after it is first published." },
+      { "title": "The denominator is the story", "body": "MSM made up 45% of all 2024 diagnoses, or 65% of those with a known transmission category. Both are true. Which one a chart uses changes the headline, so the explorer shows the unknown category openly instead of quietly dropping it." },
+      { "title": "Absence is a finding too", "body": "NYC Open Data has HIV totals, testing sites and condom sites, but no STI data, nothing on PrEP, and no dates on its service listings. What a city chooses to publish as open data is itself a statement about what it expects people to analyze." }
     ]
   },
 
